@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<!-- PureEra verified final build: 2026-07-18 v3 -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PureEra — Premium Recipe Library</title>
+<meta name="description" content="PureEra: 100+ premium recipes across Italian, Mexican, Indo-Chinese, Indian street food, home cuisine, bakery, healthy meals, and signature seasonings.">
+<link rel="icon" type="image/png" href="assets/pure-era-logo.png">
+<link rel="preload" as="image" href="assets/pure-era-logo.png">
+<link rel="stylesheet" href="style.css?v=20260727-v24">
+
+<!-- ==================== PURE ERA MINIMALIST CIRCULAR PRELOADER ==================== -->
+<style id="pureera-preloader-css">
+    #pureera-page-preloader {
+        position: fixed;
+        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        background-color: #F8F6F0;
+        z-index: 999999999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: all;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        transition: opacity 0.38s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0.38s ease;
+        box-sizing: border-box;
+        will-change: opacity, visibility;
+    }
+
+    #pureera-page-preloader.loaded {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+
+    /* Prevent body scrolling and layout shifts while preloader is active */
+    html.pureera-loading,
+    body.pureera-loading {
+        overflow: hidden !important;
+        touch-action: none !important;
+        -webkit-overflow-scrolling: auto !important;
+        height: 100% !important;
+    }
+
+    body.pureera-loaded {
+        overflow-x: hidden;
+    }
+
+    /* Prevent flash of Home view when directly landing on #/library */
+    html.is-initial-library #homeView {
+        display: none !important;
+    }
+    html.is-initial-library #libraryView {
+        display: block !important;
+    }
+
+    .preloader-circle-wrapper {
+        position: relative;
+        width: clamp(138px, 34vw, 168px);
+        height: clamp(138px, 34vw, 168px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .preloader-svg-ring {
+        position: absolute;
+        inset: 0;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    .preloader-circle-track {
+        fill: none;
+        stroke: rgba(0, 112, 60, 0.12);
+        stroke-width: 4.5px;
+    }
+
+    .preloader-circle-bar {
+        fill: none;
+        stroke: url(#pureEraProgressGrad);
+        stroke-width: 5px;
+        stroke-linecap: round;
+        stroke-dasharray: 477.5;
+        stroke-dashoffset: 477.5;
+        transition: stroke-dashoffset 0.08s linear;
+        will-change: stroke-dashoffset;
+    }
+
+    .preloader-center-content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        width: clamp(90px, 22vw, 115px);
+        gap: 6px;
+    }
+
+    .preloader-brand-logo {
+        width: clamp(68px, 16vw, 92px);
+        height: auto;
+        max-height: clamp(28px, 7vw, 40px);
+        object-fit: contain;
+        display: block;
+        mix-blend-mode: multiply;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+
+    .preloader-percentage-text {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: clamp(13px, 3.4vw, 15px);
+        font-weight: 800;
+        color: #00703C;
+        letter-spacing: 0.3px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+    }
+</style>
+<script>
+    document.documentElement.classList.add('pureera-loading');
+    if (window.location.hash.indexOf('/library') !== -1) {
+        document.documentElement.classList.add('is-initial-library');
+    }
+</script>
+</head>
+<body>
+
+<!-- ==================== PURE ERA MINIMALIST CIRCULAR PRELOADER ==================== -->
+<div id="pureera-page-preloader" aria-label="Loading Pure Era CookBook">
+    <div class="preloader-circle-wrapper">
+        <svg class="preloader-svg-ring" viewBox="0 0 170 170" width="170" height="170" aria-hidden="true">
+            <defs>
+                <linearGradient id="pureEraProgressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#00703C" />
+                    <stop offset="75%" stop-color="#00884A" />
+                    <stop offset="100%" stop-color="#D4E85A" />
+                </linearGradient>
+            </defs>
+            <circle class="preloader-circle-track" cx="85" cy="85" r="76"></circle>
+            <circle id="pureEraProgressCircle" class="preloader-circle-bar" cx="85" cy="85" r="76"></circle>
+        </svg>
+
+        <div class="preloader-center-content">
+            <img src="assets/pure-era-logo.png" alt="Pure Era" class="preloader-brand-logo" width="96" height="38">
+            <span class="preloader-percentage-text" id="pureEraPercentText">0%</span>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    var preloader = document.getElementById('pureera-page-preloader');
+    if (!preloader) return;
+
+    document.documentElement.classList.add('pureera-loading');
+    document.body.classList.add('pureera-loading');
+
+    var circle = document.getElementById('pureEraProgressCircle');
+    var percentText = document.getElementById('pureEraPercentText');
+    var circumference = 477.5; // 2 * PI * 76
+
+    var currentPercent = 0;
+    var targetPercent = 20;
+    var isDismissed = false;
+    var rafId = null;
+    var startTime = performance.now();
+    var lastTime = performance.now();
+
+    function renderProgress(val) {
+        val = Math.max(0, Math.min(100, val));
+        if (percentText) {
+            percentText.textContent = Math.round(val) + '%';
+        }
+        if (circle) {
+            var offset = circumference - (val / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+        }
+    }
+    renderProgress(currentPercent);
+
+    var isLibrary = window.location.hash.indexOf('/library') !== -1;
+    var libraryObserved = false;
+
+    function monitorLibraryAssets() {
+        if (libraryObserved) return;
+        var cardImgs = Array.from(document.querySelectorAll('#recipeGrid .recipe-preview-photo')).slice(0, 4);
+        if (cardImgs.length === 0) return;
+        libraryObserved = true;
+
+        targetPercent = Math.max(targetPercent, 60);
+        var total = Math.max(1, cardImgs.length);
+        var loaded = 0;
+
+        function onOneCardDone() {
+            loaded++;
+            var ratio = loaded / total;
+            targetPercent = Math.max(targetPercent, Math.round(60 + ratio * 40));
+            if (loaded >= total) {
+                targetPercent = 100;
+            }
+        }
+
+        cardImgs.forEach(function(img) {
+            if (img.complete) {
+                onOneCardDone();
+            } else {
+                img.addEventListener('load', onOneCardDone, { once: true });
+                img.addEventListener('error', onOneCardDone, { once: true });
+            }
+        });
+    }
+
+    function monitorHomeAssets() {
+        var pending = [];
+        var heroArt = document.querySelector('.hero-art img');
+        if (heroArt) pending.push(heroArt);
+        var aboutArt = document.querySelector('.about-product-image');
+        if (aboutArt) pending.push(aboutArt);
+        var homeIcons = Array.from(document.querySelectorAll('.cat-card img')).slice(0, 8);
+        if (homeIcons.length > 0) pending = pending.concat(homeIcons);
+
+        if (pending.length === 0) {
+            targetPercent = 100;
+            return;
+        }
+
+        var total = pending.length;
+        var loaded = 0;
+        function onOneHomeDone() {
+            loaded++;
+            var ratio = loaded / total;
+            targetPercent = Math.max(targetPercent, Math.round(60 + ratio * 40));
+            if (loaded >= total) {
+                targetPercent = 100;
+            }
+        }
+
+        pending.forEach(function(img) {
+            if (img.complete) {
+                onOneHomeDone();
+            } else {
+                img.addEventListener('load', onOneHomeDone, { once: true });
+                img.addEventListener('error', onOneHomeDone, { once: true });
+            }
+        });
+    }
+
+    function onDomReady() {
+        targetPercent = Math.max(targetPercent, 45);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function() {
+                targetPercent = Math.max(targetPercent, 60);
+            }).catch(function() {});
+        }
+
+        if (isLibrary) {
+            monitorLibraryAssets();
+        } else {
+            monitorHomeAssets();
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', onDomReady, { once: true });
+    } else {
+        onDomReady();
+    }
+
+    window.addEventListener('pureera:grid-rendered', function() {
+        if (isLibrary || window.location.hash.indexOf('/library') !== -1) {
+            monitorLibraryAssets();
+        }
+    });
+
+    window.addEventListener('load', function() {
+        targetPercent = 100;
+    }, { once: true });
+
+    // Safety timeout: prevent freeze on very slow mobile networks
+    setTimeout(function() {
+        if (!isDismissed) {
+            targetPercent = 100;
+        }
+    }, 1800);
+
+    function animateProgress(time) {
+        if (isDismissed) return;
+
+        var dt = Math.min(40, time - lastTime);
+        lastTime = time;
+
+        var elapsed = time - startTime;
+        if (elapsed >= 1500) {
+            targetPercent = 100;
+        }
+        var naturalCreep = Math.min(88, (elapsed / 1400) * 88);
+        var effectiveTarget = Math.max(targetPercent, naturalCreep);
+
+        var delta = effectiveTarget - currentPercent;
+        if (delta > 0) {
+            var speed = effectiveTarget >= 100 ? Math.max(4.5, delta * 0.45) : Math.max(0.8, delta * 0.2);
+            currentPercent = Math.min(effectiveTarget, currentPercent + speed * (dt / 16));
+        }
+
+        renderProgress(currentPercent);
+
+        if (currentPercent >= 98 && targetPercent >= 100 && elapsed >= 380) {
+            renderProgress(100);
+            dismissPreloader();
+            return;
+        }
+
+        rafId = requestAnimationFrame(animateProgress);
+    }
+
+    rafId = requestAnimationFrame(animateProgress);
+
+    function dismissPreloader() {
+        if (isDismissed) return;
+        isDismissed = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        renderProgress(100);
+
+        document.documentElement.classList.remove('pureera-loading');
+        document.body.classList.remove('pureera-loading');
+        document.documentElement.classList.remove('is-initial-library');
+        document.documentElement.classList.add('pureera-loaded');
+        document.body.classList.add('pureera-loaded');
+
+        preloader.style.pointerEvents = 'none';
+        preloader.classList.add('loaded');
+
+        document.querySelectorAll('.reveal').forEach(function(el) {
+            var rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight + 100) {
+                el.classList.add('is-visible');
+            }
+        });
+
+        setTimeout(function() {
+            preloader.style.visibility = 'hidden';
+            preloader.style.display = 'none';
+        }, 400);
+    }
+
+    // Expose transition helper for internal navigation to library
+    window.PureEraPreloader = {
+        triggerTransition: function(onHalfway, onComplete) {
+            if (!preloader) {
+                if (onHalfway) onHalfway();
+                if (onComplete) onComplete();
+                return;
+            }
+            preloader.style.display = 'flex';
+            preloader.style.visibility = 'visible';
+            preloader.style.pointerEvents = 'all';
+            preloader.classList.remove('loaded');
+            document.documentElement.classList.add('pureera-loading');
+            document.body.classList.add('pureera-loading');
+
+            var val = 0;
+            renderProgress(0);
+            var halfFired = false;
+            var t0 = performance.now();
+
+            function step(now) {
+                var progress = Math.min(1, (now - t0) / 360);
+                val = Math.round(progress * 100);
+                renderProgress(val);
+
+                if (progress >= 0.5 && !halfFired) {
+                    halfFired = true;
+                    if (onHalfway) onHalfway();
+                }
+
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    renderProgress(100);
+                    setTimeout(function() {
+                        preloader.classList.add('loaded');
+                        document.documentElement.classList.remove('pureera-loading');
+                        document.body.classList.remove('pureera-loading');
+                        setTimeout(function() {
+                            preloader.style.visibility = 'hidden';
+                            preloader.style.display = 'none';
+                            preloader.style.pointerEvents = 'none';
+                            if (onComplete) onComplete();
+                        }, 320);
+                    }, 60);
+                }
+            }
+            requestAnimationFrame(step);
+        }
+    };
+
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted) {
+            document.documentElement.classList.remove('pureera-loading');
+            document.body.classList.remove('pureera-loading');
+            document.documentElement.classList.remove('is-initial-library');
+            document.documentElement.classList.add('pureera-loaded');
+            document.body.classList.add('pureera-loaded');
+            if (preloader) {
+                preloader.classList.add('loaded');
+                preloader.style.display = 'none';
+                preloader.style.visibility = 'hidden';
+            }
+        }
+    });
+})();
+</script>
+
+<noscript>
+  <div style="max-width:640px;margin:80px auto;padding:24px 28px;font-family:sans-serif;background:#F1EADA;border-radius:16px;text-align:center;">
+    <strong>PureEra needs JavaScript enabled.</strong>
+    <p>This is a fully static site with no server, but the recipe library, search, and navigation are rendered client-side. Please enable JavaScript to browse the collection.</p>
+  </div>
+</noscript>
+
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ============================= HEADER ============================= -->
+<header class="site-header">
+  <div class="wrap">
+    <a href="../index.php" class="brand" aria-label="PureEra home" title="Back to Pure Era Store">
+      <img class="brand-logo brand-logo-header" src="assets/pure-era-logo.png" alt="Pure Era — For You">
+    </a>
+
+    <nav class="main-nav" id="mainNav">
+      <a href="../index.php">← Store Home</a>
+      <a href="../shop.php">Shop Spices</a>
+      <a href="#/" data-nav="home">CookBook</a>
+      <a href="#/library" data-nav="library">All Recipes</a>
+      <a href="../about.php">About</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="navSearchBtn" aria-label="Search recipes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>
+      </button>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ============================= HOME VIEW ============================= -->
+<main id="homeView">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-copy reveal">
+        <span class="eyebrow">Make Your Best With PureEra</span>
+        <h1 class="hero-title">Explore <span id="totalRecipeCount" aria-live="polite"></span><br><span class="accent">Premium Recipes</span></h1>
+        <p class="hero-sub">Discover a world of recipes, from authentic regional classics to global Favourite, Crafted with precision, tested for excellence.</p>
+        <div class="hero-cta">
+          <a href="#/library" class="btn btn-primary">
+            Browse the library
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
+          <a href="#categories" class="btn btn-ghost">View categories</a>
+        </div>
+      </div>
+      <div class="hero-art reveal" aria-hidden="true">
+        <img src="assets/pureera-chef-hero-wide.webp" alt="">
+      </div>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true">
+    <span class="line"></span>
+    <svg class="sprig-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V7"/><path d="M12 7c0-3 2-5 6-5-1 4-3 6-6 6"/><path d="M12 12c0-3-2-5-6-5 1 4 3 6 6 6"/></svg>
+    <span class="line rev"></span>
+  </div>
+
+  <!-- CATEGORIES -->
+  <section class="section" id="categories">
+    <div class="wrap">
+      <div class="section-head section-head-left reveal">
+        <span class="eyebrow">THE COOKBOOK</span>
+        <h2 class="section-title">Eight collections, one standard</h2>
+        <p class="section-desc">Clear Method; Precise text and a PDF you can keep in the kitchen.</p>
+      </div>
+      <div class="category-grid" id="categoryGrid"></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="about" id="about">
+    <div class="wrap">
+      <div class="about-mark reveal">
+        <img class="about-product-image" src="assets/pureera-products-about.webp" alt="PureEra herbs and seasoning product collection">
+      </div>
+      <div class="about-copy reveal">
+        <span class="eyebrow">About PureEra</span>
+        <h2 class="section-title">Elevating Every Kitchen</h2>
+        <p>At PureEra, we want to bring a new era of purity to every kitchen. Through our herbs and seasonings, we want every home cook, chef, and food lover to create healthy, restaurant-quality food with confidence. Made without artificial colors or preservatives, PureEra helps make every dish naturally more flavorful.</p>
+        <ul class="about-list">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><strong id="aboutRecipeCount" aria-live="polite"></strong> recipes across 8 curated collections</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Downloadable PDF for every single recipe</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Our own signature seasoning blends, ground in small batches</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================= LIBRARY VIEW ============================= -->
+<section class="library" id="libraryView" hidden>
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow" id="libEyebrow">THE COOKBOOK</span>
+      <h2 class="section-title" id="libTitle">All Recipes</h2>
+      <p class="section-desc" id="libDesc">Search by name, or filter the collection by category.</p>
+    </div>
+
+    <div class="lib-toolbar reveal">
+      <label class="search-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>
+        <input type="text" id="searchInput" placeholder="Search recipes — try “pizza” or “paneer”" autocomplete="off" aria-label="Search recipes">
+      </label>
+      <span class="result-meta" id="resultMeta" aria-live="polite"></span>
+    </div>
+
+    <div class="filter-row" id="filterRow" role="group" aria-label="Filter by category"></div>
+
+    <div class="recipe-grid" id="recipeGrid"></div>
+  </div>
+</section>
+
+<!-- ============================= RECIPE VIEWER ============================= -->
+<div class="recipe-modal" id="recipeModal" hidden>
+  <div class="recipe-modal-backdrop" data-close-recipe></div>
+  <section class="recipe-modal-card" role="dialog" aria-modal="true" aria-labelledby="recipeModalTitle">
+    <button class="recipe-modal-close" type="button" aria-label="Close recipe" data-close-recipe>&times;</button>
+    <div class="recipe-modal-heading">
+      <span class="eyebrow" id="recipeModalCategory">Recipe</span>
+      <h2 id="recipeModalTitle">Recipe</h2>
+      <p id="recipeModalDescription"></p>
+    </div>
+    <div class="recipe-document-frame">
+      <iframe id="recipePreviewFrame" title="Recipe PDF preview" loading="lazy"></iframe>
+      <div class="recipe-preview-note" id="recipePreviewNote" hidden>
+        Preview is unavailable. Use the button below to open or download the recipe.
+      </div>
+    </div>
+    <div class="recipe-modal-actions">
+      <a class="btn btn-ghost" id="recipeOpenLink" href="#" target="_blank" rel="noopener">Open full recipe</a>
+      <a class="btn btn-primary" id="recipeDownloadLink" href="#" target="_blank" rel="noopener">Download recipe</a>
+    </div>
+  </section>
+</div>
+
+<!-- ============================= FOOTER ============================= -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="../index.php" class="brand" aria-label="PureEra home" title="Pure Era Store">
+          <img class="brand-logo brand-logo-footer" src="assets/pure-era-logo.png" alt="Pure Era — For You">
+        </a>
+        <p>Make Your Best With Pure Era. A Premium Recipe Library Just For You.</p>
+      </div>
+      <div class="footer-col footer-collections">
+        <h3>Collections</h3>
+        <ul id="footerCats"></ul>
+      </div>
+      <div class="footer-col">
+        <h3>Pure Era Store</h3>
+        <ul>
+          <li><a href="../index.php">Store Home</a></li>
+          <li><a href="../shop.php">Shop Spices &amp; Herbs</a></li>
+          <li><a href="#/library">Browse All Recipes</a></li>
+          <li><a href="../about.php">About Pure Era</a></li>
+          <li><a href="../loyalty.php">Reward Circle</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> Pure Era. All rights reserved.</span>
+      <span>100% Pure, Farm-Fresh Herbs &amp; Gourmet Seasonings Crafted for Your Kitchen.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="data.js?v=20260727-v24"></script>
+<script src="script.js?v=20260727-v24"></script>
+</body>
+</html>

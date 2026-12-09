@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PureEra Recipe Gallery</title>
+<meta name="description" content="PureEra recipe image gallery.">
+<link rel="icon" type="image/png" href="assets/pure-era-logo.png">
+<link rel="preload" as="image" href="assets/pure-era-logo.png">
+<link rel="stylesheet" href="recipe-documents.css?v=20260728-v15">
+
+<!-- ==================== PURE ERA MINIMALIST CIRCULAR PRELOADER ==================== -->
+<style id="pureera-preloader-css">
+    #pureera-page-preloader {
+        position: fixed;
+        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        background-color: #F8F6F0;
+        z-index: 999999999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: all;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        transition: opacity 0.38s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0.38s ease;
+        box-sizing: border-box;
+        will-change: opacity, visibility;
+    }
+
+    #pureera-page-preloader.loaded {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+
+    html.pureera-loading,
+    body.pureera-loading {
+        overflow: hidden !important;
+        touch-action: none !important;
+        -webkit-overflow-scrolling: auto !important;
+        height: 100% !important;
+    }
+
+    body.pureera-loaded {
+        overflow-x: hidden;
+    }
+
+    .preloader-circle-wrapper {
+        position: relative;
+        width: clamp(138px, 34vw, 168px);
+        height: clamp(138px, 34vw, 168px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .preloader-svg-ring {
+        position: absolute;
+        inset: 0;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+    }
+
+    .preloader-circle-track {
+        fill: none;
+        stroke: rgba(0, 112, 60, 0.12);
+        stroke-width: 4.5px;
+    }
+
+    .preloader-circle-bar {
+        fill: none;
+        stroke: url(#pureEraProgressGrad);
+        stroke-width: 5px;
+        stroke-linecap: round;
+        stroke-dasharray: 477.5;
+        stroke-dashoffset: 477.5;
+        transition: stroke-dashoffset 0.08s linear;
+        will-change: stroke-dashoffset;
+    }
+
+    .preloader-center-content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        width: clamp(90px, 22vw, 115px);
+        gap: 6px;
+    }
+
+    .preloader-brand-logo {
+        width: clamp(68px, 16vw, 92px);
+        height: auto;
+        max-height: clamp(28px, 7vw, 40px);
+        object-fit: contain;
+        display: block;
+        mix-blend-mode: multiply;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+
+    .preloader-percentage-text {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: clamp(13px, 3.4vw, 15px);
+        font-weight: 800;
+        color: #00703C;
+        letter-spacing: 0.3px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+    }
+</style>
+<script>
+    document.documentElement.classList.add('pureera-loading');
+</script>
+</head>
+<body>
+
+<!-- ==================== PURE ERA MINIMALIST CIRCULAR PRELOADER ==================== -->
+<div id="pureera-page-preloader" aria-label="Loading Recipe Document">
+    <div class="preloader-circle-wrapper">
+        <svg class="preloader-svg-ring" viewBox="0 0 170 170" width="170" height="170" aria-hidden="true">
+            <defs>
+                <linearGradient id="pureEraProgressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#00703C" />
+                    <stop offset="75%" stop-color="#00884A" />
+                    <stop offset="100%" stop-color="#D4E85A" />
+                </linearGradient>
+            </defs>
+            <circle class="preloader-circle-track" cx="85" cy="85" r="76"></circle>
+            <circle id="pureEraProgressCircle" class="preloader-circle-bar" cx="85" cy="85" r="76"></circle>
+        </svg>
+
+        <div class="preloader-center-content">
+            <img src="assets/pure-era-logo.png" alt="Pure Era" class="preloader-brand-logo" width="96" height="38">
+            <span class="preloader-percentage-text" id="pureEraPercentText">0%</span>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    var preloader = document.getElementById('pureera-page-preloader');
+    if (!preloader) return;
+
+    document.documentElement.classList.add('pureera-loading');
+    document.body.classList.add('pureera-loading');
+
+    var circle = document.getElementById('pureEraProgressCircle');
+    var percentText = document.getElementById('pureEraPercentText');
+    var circumference = 477.5; // 2 * PI * 76
+
+    var currentPercent = 0;
+    var targetPercent = 25;
+    var isDismissed = false;
+    var rafId = null;
+    var startTime = performance.now();
+    var lastTime = performance.now();
+
+    function renderProgress(val) {
+        val = Math.max(0, Math.min(100, val));
+        if (percentText) {
+            percentText.textContent = Math.round(val) + '%';
+        }
+        if (circle) {
+            var offset = circumference - (val / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+        }
+    }
+    renderProgress(currentPercent);
+
+    function onDomReady() {
+        targetPercent = Math.max(targetPercent, 55);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', onDomReady, { once: true });
+    } else {
+        onDomReady();
+    }
+
+    window.addEventListener('pureera:document-image-loaded', function() {
+        targetPercent = 100;
+    });
+
+    window.addEventListener('load', function() {
+        targetPercent = 100;
+    }, { once: true });
+
+    // Safety fallback: guarantee completion after 2400ms on slow mobile networks
+    setTimeout(function() {
+        if (!isDismissed) {
+            targetPercent = 100;
+        }
+    }, 2400);
+
+    function animateProgress(time) {
+        if (isDismissed) return;
+
+        var dt = Math.min(40, time - lastTime);
+        lastTime = time;
+
+        var elapsed = time - startTime;
+        if (elapsed >= 1500) {
+            targetPercent = 100;
+        }
+        var naturalCreep = Math.min(88, (elapsed / 1400) * 88);
+        var effectiveTarget = Math.max(targetPercent, naturalCreep);
+
+        var delta = effectiveTarget - currentPercent;
+        if (delta > 0) {
+            var speed = effectiveTarget >= 100 ? Math.max(4.5, delta * 0.45) : Math.max(0.8, delta * 0.2);
+            currentPercent = Math.min(effectiveTarget, currentPercent + speed * (dt / 16));
+        }
+
+        renderProgress(currentPercent);
+
+        if (currentPercent >= 98 && targetPercent >= 100 && elapsed >= 380) {
+            renderProgress(100);
+            dismissPreloader();
+            return;
+        }
+
+        rafId = requestAnimationFrame(animateProgress);
+    }
+
+    rafId = requestAnimationFrame(animateProgress);
+
+    function dismissPreloader() {
+        if (isDismissed) return;
+        isDismissed = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        renderProgress(100);
+
+        document.documentElement.classList.remove('pureera-loading');
+        document.body.classList.remove('pureera-loading');
+        document.documentElement.classList.add('pureera-loaded');
+        document.body.classList.add('pureera-loaded');
+
+        preloader.style.pointerEvents = 'none';
+        preloader.classList.add('loaded');
+
+        setTimeout(function() {
+            preloader.style.visibility = 'hidden';
+            preloader.style.display = 'none';
+        }, 400);
+    }
+
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted) {
+            document.documentElement.classList.remove('pureera-loading');
+            document.body.classList.remove('pureera-loading');
+            document.documentElement.classList.add('pureera-loaded');
+            document.body.classList.add('pureera-loaded');
+            if (preloader) {
+                preloader.classList.add('loaded');
+                preloader.style.display = 'none';
+                preloader.style.visibility = 'hidden';
+            }
+        }
+    });
+})();
+</script>
+<!-- ============================= VIEWER TOP BAR ============================= -->
+<header class="viewer-header">
+  <div class="viewer-header-left">
+    <a href="index.html#/library" id="viewerBackBtn" class="viewer-nav-btn" title="Back to All Recipes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polyline points="15 18 9 12 15 6"/></svg>
+      <span>Recipes</span>
+    </a>
+    <a href="index.html#/" class="viewer-brand-link" title="Pure Era CookBook">
+      <img src="assets/pure-era-logo.png" alt="Pure Era" class="viewer-brand-logo">
+    </a>
+  </div>
+
+  <div class="viewer-header-center">
+    <div class="viewer-meta">
+      <span class="viewer-cat-badge" id="viewerCategory">Recipe</span>
+      <h1 class="viewer-title" id="viewerTitle">Recipe Details</h1>
+    </div>
+  </div>
+
+  <div class="viewer-header-right">
+    <span class="viewer-page-badge" id="viewerPagePill">Page 1 of 3</span>
+    <a id="viewerDownloadBtn" class="viewer-download-btn" href="#" download title="Download Full Recipe">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+        <path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>
+      </svg>
+      <span>Download Recipe</span>
+    </a>
+  </div>
+</header>
+
+<!-- ============================= MAIN VIEWER CANVAS ============================= -->
+<main class="image-gallery" id="imageGallery" aria-label="Recipe image gallery" aria-live="polite">
+  <button class="gallery-arrow gallery-arrow-prev" id="previousImage" type="button" aria-label="Show previous page (Left Arrow)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+  </button>
+
+  <div class="gallery-stage" id="galleryStage">
+    <img class="gallery-image" id="galleryImage" alt="" decoding="async">
+  </div>
+
+  <button class="gallery-arrow gallery-arrow-next" id="nextImage" type="button" aria-label="Show next page (Right Arrow)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+  </button>
+</main>
+
+<!-- ============================= BOTTOM FLOATING DOCK ============================= -->
+<nav class="viewer-dock" aria-label="Page navigation">
+  <button class="dock-btn dock-btn-prev" id="dockPrevBtn" type="button" aria-label="Previous Page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="15" height="15"><polyline points="15 18 9 12 15 6"/></svg>
+    <span>Prev</span>
+  </button>
+
+  <div class="dock-dots" id="dockDots"></div>
+
+  <button class="dock-btn dock-btn-next" id="dockNextBtn" type="button" aria-label="Next Page">
+    <span>Next</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="15" height="15"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+</nav>
+
+<script src="data.js?v=20260728-v15"></script>
+<script src="recipe-documents.js?v=20260728-v15"></script>
+</body>
+</html>

@@ -1,0 +1,799 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model admin_users {
+  id         Int       @id @default(autoincrement())
+  username   String    @unique(map: "username") @db.VarChar(100)
+  email      String    @unique(map: "email") @db.VarChar(150)
+  password   String    @db.VarChar(255)
+  role       String?   @default("Super Admin") @db.VarChar(50)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model blogs {
+  id                 Int           @id @default(autoincrement())
+  slug               String        @unique(map: "slug") @db.VarChar(255)
+  title              String        @db.VarChar(255)
+  meta_title         String?       @db.VarChar(255)
+  meta_description   String?       @db.Text
+  category           String?       @default("Spice Guides") @db.VarChar(100)
+  spice_tag          String?       @default("General") @db.VarChar(100)
+  excerpt            String?       @db.Text
+  content            String        @db.LongText
+  author             String?       @default("Chef Ananya Sharma") @db.VarChar(100)
+  read_time          String?       @default("5 min read") @db.VarChar(20)
+  image_path         String?       @default("assets/images/hero img/1.webp") @db.VarChar(255)
+  is_featured        Boolean?      @default(false)
+  status             blogs_status? @default(published)
+  published_at       DateTime?     @db.DateTime(0)
+  focus_keyword      String?       @db.VarChar(150)
+  secondary_keywords String?       @db.Text
+  canonical_url      String?       @db.VarChar(255)
+  view_count         Int?          @default(0)
+  created_at         DateTime?     @default(now()) @db.Timestamp(0)
+  updated_at         DateTime?     @default(now()) @db.Timestamp(0)
+}
+
+model coupon_categories {
+  coupon_id     Int
+  category_name String  @db.VarChar(100)
+  coupons       coupons @relation(fields: [coupon_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "coupon_categories_ibfk_1")
+
+  @@id([coupon_id, category_name])
+}
+
+model coupon_customers {
+  coupon_id Int
+  user_id   Int
+  coupons   coupons @relation(fields: [coupon_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "coupon_customers_ibfk_1")
+
+  @@id([coupon_id, user_id])
+}
+
+model coupon_excluded_categories {
+  coupon_id     Int
+  category_name String  @db.VarChar(100)
+  coupons       coupons @relation(fields: [coupon_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "coupon_excluded_categories_ibfk_1")
+
+  @@id([coupon_id, category_name])
+}
+
+model coupon_excluded_products {
+  coupon_id  Int
+  product_id Int
+  coupons    coupons @relation(fields: [coupon_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "coupon_excluded_products_ibfk_1")
+
+  @@id([coupon_id, product_id])
+}
+
+model coupon_products {
+  coupon_id  Int
+  product_id Int
+  coupons    coupons @relation(fields: [coupon_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "coupon_products_ibfk_1")
+
+  @@id([coupon_id, product_id])
+}
+
+model coupon_usage {
+  id                Int       @id @default(autoincrement())
+  coupon_id         Int
+  coupon_code       String    @db.VarChar(50)
+  user_id           Int
+  order_id          Int       @unique(map: "order_id")
+  discount_amount   Decimal   @db.Decimal(10, 2)
+  eligible_subtotal Decimal   @db.Decimal(10, 2)
+  order_total       Decimal   @db.Decimal(10, 2)
+  created_at        DateTime? @default(now()) @db.Timestamp(0)
+
+  @@index([coupon_id], map: "idx_usage_coupon_id")
+  @@index([created_at], map: "idx_usage_created_at")
+  @@index([user_id], map: "idx_usage_user_id")
+}
+
+model coupons {
+  id                         Int                                @id @default(autoincrement())
+  code                       String                             @unique(map: "code") @db.VarChar(50)
+  name                       String                             @db.VarChar(150)
+  description                String?                            @db.Text
+  discount_type              coupons_discount_type              @default(percentage)
+  discount_value             Decimal                            @db.Decimal(10, 2)
+  max_discount_amount        Decimal?                           @db.Decimal(10, 2)
+  min_order_amount           Decimal                            @default(0.00) @db.Decimal(10, 2)
+  start_date                 DateTime?                          @db.DateTime(0)
+  expiry_date                DateTime?                          @db.DateTime(0)
+  total_usage_limit          Int?
+  customer_usage_limit       Int?
+  first_order_only           Boolean?                           @default(false)
+  customer_restriction_type  coupons_customer_restriction_type? @default(all)
+  product_restriction_type   coupons_product_restriction_type?  @default(all)
+  status                     coupons_status?                    @default(active)
+  created_by                 Int?
+  created_at                 DateTime?                          @default(now()) @db.Timestamp(0)
+  updated_at                 DateTime?                          @default(now()) @db.Timestamp(0)
+  deleted_at                 DateTime?                          @db.DateTime(0)
+  coupon_categories          coupon_categories[]
+  coupon_customers           coupon_customers[]
+  coupon_excluded_categories coupon_excluded_categories[]
+  coupon_excluded_products   coupon_excluded_products[]
+  coupon_products            coupon_products[]
+
+  @@index([code], map: "idx_coupon_code")
+  @@index([status], map: "idx_coupon_status")
+}
+
+model customer_loyalty {
+  id                       Int            @id @default(autoincrement())
+  customer_id              Int            @unique(map: "uq_customer_loyalty_customer")
+  tier_id                  Int?
+  points_balance           Int            @default(0)
+  lifetime_points_earned   Int            @default(0)
+  lifetime_points_redeemed Int            @default(0)
+  qualifying_spend         Decimal        @default(0.00) @db.Decimal(12, 2)
+  created_at               DateTime?      @default(now()) @db.Timestamp(0)
+  updated_at               DateTime?      @default(now()) @db.Timestamp(0)
+  users                    users          @relation(fields: [customer_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_customer_loyalty_customer")
+  loyalty_tiers            loyalty_tiers? @relation(fields: [tier_id], references: [id], onUpdate: NoAction, map: "fk_customer_loyalty_tier")
+
+  @@index([points_balance], map: "idx_customer_loyalty_points")
+  @@index([tier_id], map: "idx_customer_loyalty_tier")
+}
+
+model distributors {
+  id               Int                  @id @default(autoincrement())
+  full_name        String               @db.VarChar(150)
+  company_name     String?              @db.VarChar(200)
+  email            String               @db.VarChar(150)
+  phone            String               @db.VarChar(20)
+  city             String               @db.VarChar(100)
+  state            String               @db.VarChar(100)
+  business_type    String?              @db.VarChar(100)
+  experience_years String?              @db.VarChar(50)
+  message          String?              @db.Text
+  status           distributors_status? @default(Pending)
+  notes            String?              @db.Text
+  created_at       DateTime?            @default(now()) @db.Timestamp(0)
+  updated_at       DateTime?            @default(now()) @db.Timestamp(0)
+}
+
+model email_verifications {
+  id           Int       @id @default(autoincrement())
+  user_id      Int
+  email        String    @db.VarChar(150)
+  otp_hash     String    @db.VarChar(255)
+  expires_at   DateTime  @db.DateTime(0)
+  attempts     Int?      @default(0)
+  last_sent_at DateTime  @db.DateTime(0)
+  created_at   DateTime? @default(now()) @db.Timestamp(0)
+  users        users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "email_verifications_ibfk_1")
+
+  @@index([email], map: "idx_ev_email")
+  @@index([expires_at], map: "idx_ev_expires")
+  @@index([user_id], map: "idx_ev_user_id")
+}
+
+model lorrigo_api_logs {
+  id              Int       @id @default(autoincrement())
+  order_id        Int?
+  endpoint        String    @db.VarChar(255)
+  method          String    @db.VarChar(10)
+  http_status     Int?
+  success         Boolean?  @default(false)
+  response_status String?   @db.VarChar(50)
+  error_message   String?   @db.Text
+  shipment_id     String?   @db.VarChar(100)
+  awb_number      String?   @db.VarChar(100)
+  created_at      DateTime? @default(now()) @db.Timestamp(0)
+
+  @@index([created_at], map: "idx_lal_created")
+  @@index([order_id], map: "idx_lal_order_id")
+}
+
+model lorrigo_shipments {
+  id                  Int       @id @default(autoincrement())
+  order_id            Int
+  lorrigo_shipment_id String?   @db.VarChar(100)
+  lorrigo_order_id    String?   @db.VarChar(100)
+  awb_number          String?   @db.VarChar(100)
+  courier_name        String?   @db.VarChar(100)
+  tracking_number     String?   @db.VarChar(100)
+  shipment_status     String?   @default("Created") @db.VarChar(50)
+  payment_mode        String?   @default("Prepaid") @db.VarChar(20)
+  cod_amount          Decimal?  @default(0.00) @db.Decimal(10, 2)
+  package_weight      Decimal?  @default(0.50) @db.Decimal(6, 2)
+  package_length      Decimal?  @db.Decimal(6, 2)
+  package_width       Decimal?  @db.Decimal(6, 2)
+  package_height      Decimal?  @db.Decimal(6, 2)
+  label_url           String?   @db.VarChar(500)
+  tracking_url        String?   @db.VarChar(500)
+  api_response        String?   @db.Text
+  last_synced_at      DateTime? @db.DateTime(0)
+  created_at          DateTime? @default(now()) @db.Timestamp(0)
+  updated_at          DateTime? @default(now()) @db.Timestamp(0)
+  orders              orders    @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "lorrigo_shipments_ibfk_1")
+
+  @@index([awb_number], map: "idx_ls_awb")
+  @@index([order_id], map: "idx_ls_order_id")
+  @@index([shipment_status], map: "idx_ls_status")
+}
+
+model loyalty_settings {
+  setting_key   String    @id @db.VarChar(100)
+  setting_value String?   @db.Text
+  updated_at    DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model loyalty_tiers {
+  id               Int                  @id @default(autoincrement())
+  name             String               @db.VarChar(150)
+  level            Int                  @unique(map: "uq_loyalty_tiers_level")
+  minimum_spend    Decimal              @default(0.00) @db.Decimal(10, 2)
+  points_per_100   Decimal?             @db.Decimal(10, 2)
+  description      String?              @db.Text
+  status           loyalty_tiers_status @default(active)
+  sort_order       Int                  @default(0)
+  created_at       DateTime?            @default(now()) @db.Timestamp(0)
+  updated_at       DateTime?            @default(now()) @db.Timestamp(0)
+  customer_loyalty customer_loyalty[]
+
+  @@index([status, sort_order], map: "idx_loyalty_tiers_status_sort")
+}
+
+model loyalty_transactions {
+  id                                            Int                       @id @default(autoincrement())
+  customer_id                                   Int
+  order_id                                      Int?
+  admin_id                                      Int?
+  type                                          loyalty_transactions_type
+  points                                        Int
+  balance_before                                Int                       @default(0)
+  balance_after                                 Int                       @default(0)
+  qualifying_spend_before                       Decimal                   @default(0.00) @db.Decimal(12, 2)
+  qualifying_spend_after                        Decimal                   @default(0.00) @db.Decimal(12, 2)
+  description                                   String                    @db.VarChar(255)
+  reference                                     String?                   @unique(map: "uq_loyalty_txn_reference") @db.VarChar(150)
+  created_at                                    DateTime?                 @default(now()) @db.Timestamp(0)
+  users_loyalty_transactions_admin_idTousers    users?                    @relation("loyalty_transactions_admin_idTousers", fields: [admin_id], references: [id], onUpdate: NoAction, map: "fk_loyalty_txn_admin")
+  users_loyalty_transactions_customer_idTousers users                     @relation("loyalty_transactions_customer_idTousers", fields: [customer_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_loyalty_txn_customer")
+  orders                                        orders?                   @relation(fields: [order_id], references: [id], onUpdate: NoAction, map: "fk_loyalty_txn_order")
+
+  @@unique([order_id, type], map: "uq_loyalty_txn_order_type")
+  @@index([admin_id], map: "fk_loyalty_txn_admin")
+  @@index([customer_id, created_at], map: "idx_loyalty_txn_customer")
+  @@index([order_id], map: "idx_loyalty_txn_order")
+  @@index([type], map: "idx_loyalty_txn_type")
+}
+
+model mail_logs {
+  id              Int              @id @default(autoincrement())
+  recipient_email String           @db.VarChar(150)
+  recipient_name  String?          @default("") @db.VarChar(150)
+  subject         String           @db.VarChar(255)
+  template_name   String           @db.VarChar(100)
+  status          mail_logs_status
+  error_message   String?          @db.Text
+  ip_address      String?          @db.VarChar(45)
+  sent_at         DateTime?        @default(now()) @db.DateTime(0)
+  created_at      DateTime?        @default(now()) @db.Timestamp(0)
+
+  @@index([recipient_email], map: "idx_logs_recipient")
+  @@index([status], map: "idx_logs_status")
+  @@index([template_name], map: "idx_logs_template")
+}
+
+model mail_queue {
+  id              Int               @id @default(autoincrement())
+  recipient_email String            @db.VarChar(150)
+  recipient_name  String?           @default("") @db.VarChar(150)
+  subject         String            @db.VarChar(255)
+  template_name   String            @db.VarChar(100)
+  template_data   String?           @db.LongText
+  status          mail_queue_status @default(pending)
+  attempts        Int?              @default(0)
+  max_attempts    Int?              @default(3)
+  error_message   String?           @db.Text
+  scheduled_at    DateTime?         @default(now()) @db.DateTime(0)
+  sent_at         DateTime?         @db.DateTime(0)
+  created_at      DateTime?         @default(now()) @db.Timestamp(0)
+
+  @@index([scheduled_at], map: "idx_queue_scheduled")
+  @@index([status], map: "idx_queue_status")
+}
+
+model mail_settings {
+  setting_key   String    @id @db.VarChar(100)
+  setting_value String?   @db.Text
+  updated_at    DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model order_items {
+  id           Int     @id @default(autoincrement())
+  order_id     Int
+  product_name String  @db.VarChar(150)
+  quantity     Int?    @default(1)
+  price        Decimal @db.Decimal(10, 2)
+  unit_size    String? @default("100g") @db.VarChar(50)
+  image_path   String  @db.VarChar(255)
+  orders       orders  @relation(fields: [order_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "order_items_ibfk_1")
+
+  @@index([order_id], map: "order_id")
+}
+
+model orders {
+  id                     Int                    @id @default(autoincrement())
+  order_number           String                 @unique(map: "order_number") @db.VarChar(50)
+  user_id                Int
+  total_amount           Decimal                @db.Decimal(10, 2)
+  status                 orders_status?         @default(Pending_Payment)
+  awb_number             String?                @db.VarChar(50)
+  payment_method         String                 @db.VarChar(50)
+  razorpay_order_id      String?                @db.VarChar(100)
+  razorpay_payment_id    String?                @db.VarChar(100)
+  payment_signature      String?                @db.VarChar(255)
+  payment_status         orders_payment_status? @default(Pending)
+  paid_at                DateTime?              @db.DateTime(0)
+  transaction_reference  String?                @db.VarChar(100)
+  has_free_jar           Boolean?               @default(false)
+  free_jar_product_id    Int?
+  free_jar_selected_at   DateTime?              @db.DateTime(0)
+  coupon_id              Int?
+  coupon_code            String?                @db.VarChar(50)
+  coupon_discount_type   String?                @db.VarChar(20)
+  coupon_discount_value  Decimal?               @default(0.00) @db.Decimal(10, 2)
+  coupon_discount_amount Decimal?               @default(0.00) @db.Decimal(10, 2)
+  subtotal_amount        Decimal?               @default(0.00) @db.Decimal(10, 2)
+  shipping_amount        Decimal?               @default(0.00) @db.Decimal(10, 2)
+  shipping_name          String?                @db.VarChar(150)
+  shipping_address_line1 String?                @db.VarChar(255)
+  shipping_address_line2 String?                @db.VarChar(255)
+  shipping_city          String?                @db.VarChar(100)
+  shipping_state         String?                @db.VarChar(100)
+  shipping_pincode       String?                @db.VarChar(20)
+  shipping_phone         String?                @db.VarChar(20)
+  created_at             DateTime?              @default(now()) @db.Timestamp(0)
+  lorrigo_shipments      lorrigo_shipments[]
+  loyalty_transactions   loyalty_transactions[]
+  order_items            order_items[]
+  users                  users                  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "orders_ibfk_1")
+
+  @@index([razorpay_order_id], map: "idx_orders_razorpay_id")
+  @@index([status, created_at(sort: Desc)], map: "idx_orders_status_created")
+  @@index([user_id, status], map: "idx_orders_user_status")
+}
+
+model password_reset_logs {
+  id         Int                        @id @default(autoincrement())
+  email      String                     @db.VarChar(150)
+  ip_address String                     @db.VarChar(45)
+  status     password_reset_logs_status @default(Requested)
+  user_agent String?                    @db.Text
+  created_at DateTime?                  @default(now()) @db.Timestamp(0)
+
+  @@index([email], map: "idx_log_email")
+  @@index([ip_address], map: "idx_log_ip")
+}
+
+model password_resets {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  email      String    @db.VarChar(150)
+  token      String    @db.VarChar(255)
+  expires_at DateTime  @db.DateTime(0)
+  used       Boolean?  @default(false)
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+
+  @@index([email], map: "idx_email")
+  @@index([token], map: "idx_token")
+  @@index([user_id], map: "idx_user_id")
+}
+
+model payment_logs {
+  id                  Int       @id @default(autoincrement())
+  order_id            Int?
+  razorpay_order_id   String?   @db.VarChar(100)
+  razorpay_payment_id String?   @db.VarChar(100)
+  event_type          String    @db.VarChar(100)
+  status              String    @db.VarChar(50)
+  payload             String?   @db.Text
+  ip_address          String?   @db.VarChar(50)
+  created_at          DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model product_variants {
+  id             Int       @id @default(autoincrement())
+  product_id     Int
+  unit_size      String    @db.VarChar(100)
+  price          Decimal   @db.Decimal(10, 2)
+  original_price Decimal?  @default(0.00) @db.Decimal(10, 2)
+  image_url      String?   @default("") @db.VarChar(255)
+  images         String?   @db.Text
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+  products       products  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "product_variants_ibfk_1")
+
+  @@index([product_id], map: "product_id")
+}
+
+model products {
+  id                 Int                    @id @default(autoincrement())
+  name               String                 @db.VarChar(150)
+  category           String                 @default("Spices") @db.VarChar(100)
+  price              Decimal                @db.Decimal(10, 2)
+  original_price     Decimal                @db.Decimal(10, 2)
+  unit_sizes         String                 @default("50g, 100g, 250g") @db.VarChar(255)
+  badge              String?                @default("100% PURE & NATURAL") @db.VarChar(100)
+  rating             Decimal?               @default(4.9) @db.Decimal(2, 1)
+  reviews_count      Int?                   @default(128)
+  short_description  String?                @db.Text
+  full_description   String?                @db.Text
+  ingredients        String?                @db.Text
+  usage_instructions String?                @db.Text
+  shelf_life         String?                @default("12 Months") @db.VarChar(100)
+  why_love_it        String?                @db.Text
+  stock_status       products_stock_status? @default(In_Stock)
+  image_url          String                 @db.VarChar(255)
+  gallery_images     String?                @db.Text
+  created_at         DateTime?              @default(now()) @db.Timestamp(0)
+  updated_at         DateTime?              @default(now()) @db.Timestamp(0)
+  product_variants   product_variants[]
+}
+
+model reviews {
+  id         Int       @id @default(autoincrement())
+  product_id Int
+  user_name  String    @db.VarChar(150)
+  user_email String    @db.VarChar(150)
+  rating     Int       @default(5)
+  title      String?   @default("") @db.VarChar(255)
+  comment    String    @db.Text
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model user_addresses {
+  id            Int       @id @default(autoincrement())
+  user_id       Int
+  address_title String?   @default("Home") @db.VarChar(100)
+  full_name     String    @db.VarChar(150)
+  address_line1 String    @db.VarChar(255)
+  address_line2 String?   @db.VarChar(255)
+  city          String    @db.VarChar(100)
+  state         String    @db.VarChar(100)
+  pincode       String    @db.VarChar(20)
+  phone         String    @db.VarChar(20)
+  is_default    Boolean?  @default(false)
+  created_at    DateTime? @default(now()) @db.Timestamp(0)
+  users         users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "user_addresses_ibfk_1")
+
+  @@index([user_id, is_default], map: "idx_addr_user_default")
+}
+
+model users {
+  id                                                           Int                    @id @default(autoincrement())
+  first_name                                                   String                 @db.VarChar(100)
+  last_name                                                    String                 @db.VarChar(100)
+  email                                                        String                 @unique(map: "email") @db.VarChar(150)
+  phone                                                        String                 @db.VarChar(20)
+  password                                                     String                 @db.VarChar(255)
+  vip_tier                                                     users_vip_tier?        @default(Gold)
+  welcome_voucher_claimed                                      Boolean?               @default(true)
+  is_admin                                                     Boolean?               @default(false)
+  google_id                                                    String?                @unique(map: "idx_google_id") @db.VarChar(255)
+  auth_provider                                                String?                @default("local") @db.VarChar(50)
+  email_verified                                               Boolean?               @default(false)
+  avatar                                                       String?                @db.VarChar(255)
+  last_login                                                   DateTime?              @db.DateTime(0)
+  first_order_offer_eligible                                   Boolean?               @default(true)
+  first_order_offer_redeemed                                   Boolean?               @default(false)
+  created_at                                                   DateTime?              @default(now()) @db.Timestamp(0)
+  updated_at                                                   DateTime?              @default(now()) @db.Timestamp(0)
+  customer_loyalty                                             customer_loyalty?
+  email_verifications                                          email_verifications[]
+  loyalty_transactions_loyalty_transactions_admin_idTousers    loyalty_transactions[] @relation("loyalty_transactions_admin_idTousers")
+  loyalty_transactions_loyalty_transactions_customer_idTousers loyalty_transactions[] @relation("loyalty_transactions_customer_idTousers")
+  orders                                                       orders[]
+  user_addresses                                               user_addresses[]
+  wishlist                                                     wishlist[]
+
+  @@index([email], map: "idx_users_email")
+  @@index([is_admin], map: "idx_users_is_admin")
+  @@index([phone], map: "idx_users_phone")
+}
+
+model wishlist {
+  id           Int       @id @default(autoincrement())
+  user_id      Int
+  product_id   Int?
+  product_name String    @db.VarChar(150)
+  price        Decimal   @db.Decimal(10, 2)
+  image_path   String    @db.VarChar(255)
+  created_at   DateTime? @default(now()) @db.Timestamp(0)
+  users        users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "wishlist_ibfk_1")
+
+  @@index([user_id], map: "idx_wishlist_user")
+}
+
+enum password_reset_logs_status {
+  Requested
+  Successful
+  Failed
+  Expired
+  Invalid_Token @map("Invalid Token")
+}
+
+enum coupons_discount_type {
+  percentage
+  fixed
+}
+
+enum loyalty_transactions_type {
+  EARN
+  REDEEM
+  REFUND
+  REVERSAL
+  ADJUSTMENT
+  BONUS
+  EXPIRY
+}
+
+enum orders_status {
+  Pending_Payment  @map("Pending Payment")
+  Placed
+  Packed
+  In_Transit       @map("In Transit")
+  Out_for_Delivery @map("Out for Delivery")
+  Delivered
+  Cancelled
+}
+
+enum mail_logs_status {
+  sent
+  failed
+}
+
+enum loyalty_tiers_status {
+  active
+  disabled
+}
+
+enum mail_queue_status {
+  pending
+  processing
+  sent
+  failed
+}
+
+enum users_vip_tier {
+  Standard
+  Silver
+  Gold
+  Platinum
+}
+
+enum distributors_status {
+  Pending
+  Contacted
+  Approved
+  Rejected
+}
+
+enum orders_payment_status {
+  Pending
+  Paid
+  Failed
+  Refunded
+}
+
+enum blogs_status {
+  published
+  draft
+}
+
+enum coupons_customer_restriction_type {
+  all
+  specific
+}
+
+enum coupons_product_restriction_type {
+  all
+  specific
+}
+
+enum coupons_status {
+  active
+  disabled
+}
+
+enum products_stock_status {
+  In_Stock     @map("In Stock")
+  Out_of_Stock @map("Out of Stock")
+  Low_Stock    @map("Low Stock")
+}
+
+
+model crm_leads {
+  id                  Int                    @id @default(autoincrement())
+  name                String                 @db.VarChar(255)
+  instagram_username  String?                @db.VarChar(150)
+  mobile              String?                @db.VarChar(50)
+  email               String?                @db.VarChar(255)
+  city                String?                @db.VarChar(150)
+  source              String?                @default("Instagram DM") @db.VarChar(100)
+  category            crm_leads_category     @default(Normal_Person)
+  stage               String?                @default("New DM") @db.VarChar(100)
+  assigned_admin      String?                @default("Admin") @db.VarChar(100)
+  notes               String?                @db.Text
+  user_id             Int?                   @db.UnsignedInt
+  is_lost             Boolean?               @default(false)
+  lost_reason         String?                @db.Text
+  created_at          DateTime?              @default(now()) @db.Timestamp(0)
+  updated_at          DateTime?              @default(now()) @db.Timestamp(0)
+  crm_business_details crm_business_details?
+  crm_creator_details crm_creator_details?
+  crm_followups       crm_followups[]
+  crm_lead_activities crm_lead_activities[]
+  crm_lead_notes      crm_lead_notes[]
+  crm_samples         crm_samples[]
+
+  @@index([mobile], map: "idx_mobile")
+  @@index([email], map: "idx_email")
+  @@index([instagram_username], map: "idx_ig")
+  @@index([category], map: "idx_category")
+  @@index([stage], map: "idx_stage")
+  @@index([user_id], map: "idx_user_id")
+  @@index([created_at], map: "idx_created_at")
+}
+
+model crm_creator_details {
+  id                           Int                              @id @default(autoincrement())
+  lead_id                      Int                              @unique(map: "lead_id")
+  profile_niche                String?                          @db.VarChar(150)
+  follower_count               Int?                             @default(0)
+  sample_status                crm_creator_details_sample_status? @default(Not_Requested)
+  generated_coupon_code        String?                          @db.VarChar(50)
+  coupon_discount_percent      Decimal?                         @default(10.00) @db.Decimal(5, 2)
+  coupon_usage_count           Int?                             @default(0)
+  checklist_sample_received    Boolean?                         @default(false)
+  checklist_sample_received_at DateTime?                        @db.DateTime(0)
+  checklist_tried_product      Boolean?                         @default(false)
+  checklist_tried_product_at   DateTime?                        @db.DateTime(0)
+  checklist_ig_story           Boolean?                         @default(false)
+  checklist_ig_story_at        DateTime?                        @db.DateTime(0)
+  checklist_tagged_pureera     Boolean?                         @default(false)
+  checklist_tagged_pureera_at  DateTime?                        @db.DateTime(0)
+  checklist_reel               Boolean?                         @default(false)
+  checklist_reel_at            DateTime?                        @db.DateTime(0)
+  checklist_review_video       Boolean?                         @default(false)
+  checklist_review_video_at    DateTime?                        @db.DateTime(0)
+  checklist_review_photo       Boolean?                         @default(false)
+  checklist_review_photo_at    DateTime?                        @db.DateTime(0)
+  notes                        String?                          @db.Text
+  created_at                   DateTime?                        @default(now()) @db.Timestamp(0)
+  updated_at                   DateTime?                        @default(now()) @db.Timestamp(0)
+  crm_leads                    crm_leads                        @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_creator_lead")
+}
+
+model crm_business_details {
+  id                   Int       @id @default(autoincrement())
+  lead_id              Int       @unique(map: "lead_id")
+  business_name        String    @db.VarChar(255)
+  business_type        String?   @default("Restaurant") @db.VarChar(100)
+  owner_name           String?   @db.VarChar(255)
+  contact_person       String?   @db.VarChar(255)
+  gst_number           String?   @db.VarChar(50)
+  address              String?   @db.Text
+  monthly_requirement  String?   @db.VarChar(255)
+  interested_products  String?   @db.Text
+  expected_order_value Decimal?  @default(0.00) @db.Decimal(10, 2)
+  chef_feedback        String?   @db.Text
+  owner_feedback       String?   @db.Text
+  pricelist_sent       Boolean?  @default(false)
+  pricelist_sent_at    DateTime? @db.DateTime(0)
+  negotiation_notes    String?   @db.Text
+  created_at           DateTime? @default(now()) @db.Timestamp(0)
+  updated_at           DateTime? @default(now()) @db.Timestamp(0)
+  crm_leads            crm_leads @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_business_lead")
+}
+
+model crm_samples {
+  id              Int                          @id @default(autoincrement())
+  lead_id         Int
+  products_sent   String                       @db.Text
+  quantity        Int?                         @default(1)
+  approval_status crm_samples_approval_status? @default(Pending)
+  approved_by     String?                      @db.VarChar(100)
+  approved_at     DateTime?                    @db.DateTime(0)
+  courier_name    String?                      @db.VarChar(150)
+  tracking_number String?                      @db.VarChar(150)
+  tracking_url    String?                      @db.VarChar(500)
+  dispatch_date   DateTime?                    @db.Date
+  delivery_status crm_samples_delivery_status? @default(Processing)
+  delivery_date   DateTime?                    @db.Date
+  notes           String?                      @db.Text
+  created_at      DateTime?                    @default(now()) @db.Timestamp(0)
+  updated_at      DateTime?                    @default(now()) @db.Timestamp(0)
+  crm_leads       crm_leads                    @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_sample_lead")
+}
+
+model crm_followups {
+  id             Int                     @id @default(autoincrement())
+  lead_id        Int
+  followup_type  String?                 @default("Call") @db.VarChar(100)
+  due_date       DateTime                @db.Date
+  due_time       DateTime?               @db.Time(0)
+  priority       crm_followups_priority? @default(Medium)
+  assigned_admin String?                 @default("Admin") @db.VarChar(100)
+  status         crm_followups_status?   @default(Pending)
+  completed_date DateTime?               @db.DateTime(0)
+  notes          String?                 @db.Text
+  created_at     DateTime?               @default(now()) @db.Timestamp(0)
+  updated_at     DateTime?               @default(now()) @db.Timestamp(0)
+  crm_leads      crm_leads               @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_followup_lead")
+}
+
+model crm_lead_activities {
+  id            Int       @id @default(autoincrement())
+  lead_id       Int
+  activity_type String    @db.VarChar(100)
+  description   String    @db.Text
+  admin_name    String?   @default("System") @db.VarChar(100)
+  metadata      String?   @db.LongText
+  created_at    DateTime? @default(now()) @db.Timestamp(0)
+  crm_leads     crm_leads @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_activity_lead")
+}
+
+model crm_lead_notes {
+  id         Int       @id @default(autoincrement())
+  lead_id    Int
+  admin_name String?   @default("Admin") @db.VarChar(100)
+  note       String    @db.Text
+  created_at DateTime? @default(now()) @db.Timestamp(0)
+  crm_leads  crm_leads @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_note_lead")
+}
+
+enum crm_leads_category {
+  Normal_Person @map("Normal Person")
+  Creator
+  Business
+}
+
+enum crm_creator_details_sample_status {
+  Not_Requested    @map("Not Requested")
+  Pending_Approval @map("Pending Approval")
+  Approved
+  Dispatched
+  Delivered
+  Rejected
+}
+
+enum crm_samples_approval_status {
+  Pending
+  Approved
+  Rejected
+}
+
+enum crm_samples_delivery_status {
+  Processing
+  Dispatched
+  In_Transit       @map("In Transit")
+  Out_for_Delivery @map("Out for Delivery")
+  Delivered
+  Failed
+}
+
+enum crm_followups_priority {
+  Low
+  Medium
+  High
+  Urgent
+}
+
+enum crm_followups_status {
+  Pending
+  Completed
+  Overdue
+  Cancelled
+}
