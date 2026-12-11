@@ -22,16 +22,35 @@
     padding: 0;
 }
 
-body.admin-body {
+.admin-body {
+    --font-heading: 'Nunito', 'Plus Jakarta Sans', sans-serif;
+    --font-body: 'Plus Jakarta Sans', sans-serif;
+    --admin-bg: #F8FAFC;
+    --admin-sidebar-bg: #0F172A;
+    --admin-green: #00703C;
+    --admin-lime: #E2E870;
+    --text-dark: #1E293B;
+    --text-muted: #64748B;
+    --border-color: #E2E8F0;
     background-color: var(--admin-bg);
     color: var(--text-dark);
     font-family: var(--font-body);
     display: flex;
     min-height: 100vh;
+    width: 100%;
+}
+
+.admin-body h1,
+.admin-body h2,
+.admin-body h3,
+.admin-body h4,
+.admin-body h5,
+.admin-body h6 {
+    font-family: var(--font-heading);
 }
 
 /* ADMIN LOGIN PAGE */
-body.admin-login-page {
+.admin-login-page {
     background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
     min-height: 100vh;
     display: flex;
@@ -966,6 +985,8 @@ a.btn-sm-action:focus-visible {
     font-weight: 800;
     padding: 6px 12px;
     border-radius: 10px;
+    border: none;
+    cursor: pointer;
     text-decoration: none;
     transition: all 0.2s;
 }
@@ -985,11 +1006,35 @@ a.btn-sm-action:focus-visible {
     color: #DC2626;
 }
 
-/* FORM STYLES FOR ADD / EDIT PRODUCT */
+.btn-act-delete:hover {
+    background-color: #DC2626;
+    color: #FFFFFF;
+}
+
+.astat-info {
+    min-width: 0;
+}
+
+/* FORM STYLES FOR ADD / EDIT PRODUCT & ALL ADMIN PANELS */
+.admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.admin-panel-card .form-group,
 .admin-form .form-group {
     margin-bottom: 16px;
 }
 
+.admin-panel-card label,
 .admin-form label {
     display: block;
     font-family: var(--font-heading);
@@ -999,24 +1044,77 @@ a.btn-sm-action:focus-visible {
     margin-bottom: 6px;
 }
 
+.admin-panel-card input[type="text"],
+.admin-panel-card input[type="number"],
+.admin-panel-card input[type="email"],
+.admin-panel-card input[type="password"],
+.admin-panel-card input[type="search"],
+.admin-panel-card input[type="tel"],
+.admin-panel-card input[type="url"],
+.admin-panel-card input[type="date"],
+.admin-panel-card input[type="datetime-local"],
+.admin-panel-card select,
+.admin-panel-card textarea,
 .admin-form input[type="text"],
 .admin-form input[type="number"],
+.admin-form input[type="email"],
+.admin-form input[type="password"],
+.admin-form input[type="search"],
+.admin-form input[type="tel"],
+.admin-form input[type="url"],
+.admin-form input[type="date"],
+.admin-form input[type="datetime-local"],
 .admin-form select,
 .admin-form textarea {
     width: 100%;
-    padding: 12px 16px;
+    padding: 11px 14px;
     border-radius: 12px;
     border: 1px solid var(--border-color);
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-body);
     font-size: 14px;
+    color: var(--text-dark);
     outline: none;
     background-color: #FFFFFF;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.admin-panel-card input[type="checkbox"],
+.admin-form input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--admin-green);
+}
+
+.admin-panel-card input:focus,
+.admin-panel-card select:focus,
+.admin-panel-card textarea:focus,
 .admin-form input:focus,
 .admin-form select:focus,
 .admin-form textarea:focus {
     border-color: var(--admin-green);
+    box-shadow: 0 0 0 3px rgba(0, 112, 60, 0.1);
+}
+
+.ap-card-header form input[type="search"],
+.ap-card-header form input[type="text"],
+.ap-card-header form select {
+    width: auto;
+    min-width: 180px;
+    padding: 9px 14px;
+    font-size: 13px;
+}
+
+.topbar-actions .btn-ap-link {
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    padding: 9px 18px;
+    border-radius: 10px;
+    color: var(--text-dark);
+}
+
+.topbar-actions .btn-ap-link:hover {
+    background: #F8FAFC;
+    border-color: #CBD5E1;
 }
 
 .form-row-2 {
@@ -1070,7 +1168,7 @@ a.btn-sm-action:focus-visible {
     .admin-main {
         margin-left: 70px;
     }
-    .form-row-2, .form-row-3, .admin-stats-grid {
+    .form-row-2, .form-row-3, .admin-stats-grid, .admin-form-grid {
         grid-template-columns: 1fr;
     }
 }

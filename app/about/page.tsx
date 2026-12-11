@@ -55,15 +55,20 @@ export default function AboutPage() {
         }}
       />
       <main className="about-page">
-        <section className="about-hero-banner">
-          <Image
-            src="/assets/images/hero_img/team.webp"
-            alt="Pure Era founders and team"
-            width={2560}
-            height={1440}
-            priority
-            sizes="100vw"
-          />
+        <section className="about-hero-banner" id="aboutHeroBanner">
+          <div className="about-banner-container">
+            <picture className="about-banner-picture">
+              <Image
+                src="/assets/images/hero_img/team.webp"
+                alt="Pure Era Founders, Chemical Engineers, and Passionate Team"
+                className="about-banner-img"
+                width={2560}
+                height={1440}
+                priority
+                sizes="100vw"
+              />
+            </picture>
+          </div>
         </section>
         <section className="about-story-section" id="our-story">
           <div className="about-story-container">

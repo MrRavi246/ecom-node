@@ -5,7 +5,7 @@ import { prisma } from "../prisma";
 
 export async function getAuthorizedAdmin(permission: AdminPermission) {
   const session = await auth();
-  if (session?.user.accountType !== "admin" || !session.user.id) {
+  if (!session?.user.id) {
     return { admin: null, status: 401 as const };
   }
 
@@ -14,24 +14,50 @@ export async function getAuthorizedAdmin(permission: AdminPermission) {
     return { admin: null, status: 401 as const };
   }
 
-  const admin = await prisma.admin_users.findUnique({
-    where: { id },
-    select: { id: true, username: true, role: true },
-  });
-  if (!admin) {
-    return { admin: null, status: 401 as const };
-  }
-  if (!roleAllows(admin.role, permission)) {
-    return { admin: null, status: 403 as const };
+  if (session.user.accountType === "admin") {
+    const admin = await prisma.admin_users.findUnique({
+      where: { id },
+      select: { id: true, username: true, role: true },
+    });
+    if (!admin) {
+      return { admin: null, status: 401 as const };
+    }
+    if (!roleAllows(admin.role, permission)) {
+      return { admin: null, status: 403 as const };
+    }
+    return { admin, status: null };
   }
 
-  return { admin, status: null };
+  if (session.user.accountType === "customer") {
+    const user = await prisma.users.findUnique({
+      where: { id },
+      select: { id: true, first_name: true, last_name: true, email: true, is_admin: true },
+    });
+    if (!user) {
+      return { admin: null, status: 401 as const };
+    }
+    if (user.is_admin !== true || !roleAllows("Super Admin", permission)) {
+      return { admin: null, status: 403 as const };
+    }
+    const displayName =
+      [user.first_name, user.last_name].filter(Boolean).join(" ").trim() || user.email;
+    return {
+      admin: {
+        id: user.id,
+        username: displayName,
+        role: "Super Admin" as string | null,
+      },
+      status: null,
+    };
+  }
+
+  return { admin: null, status: 401 as const };
 }
 
 export async function requireAdmin(permission: AdminPermission) {
   const authorization = await getAuthorizedAdmin(permission);
   if (authorization.status === 401) {
-    redirect("/admin/login");
+    redirect("/login?next=/admin");
   }
   if (authorization.status === 403 || !authorization.admin) {
     redirect("/forbidden");

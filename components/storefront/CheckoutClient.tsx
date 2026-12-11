@@ -417,12 +417,12 @@ export function CheckoutClient({
                         <span><strong>Use Pure Points</strong><br />You have {quote.loyaltyBalance.toLocaleString("en-IN")} points available.</span>
                       </label>
                       {usePoints && quote.loyaltyBalance > 0 && (
-                        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                        <div className="chk-points-input-row">
                           <input type="number" min={1} max={quote.loyaltyBalance} value={points} onChange={(event) => { attemptKey.current = null; setPoints(event.target.value); }} aria-label="Points to redeem" />
-                          <button type="button" disabled={busy || !Number(points)} onClick={() => void applyAdjustment({ action: "points", points: Number(points) })}>Apply Points</button>
+                          <button type="button" className="btn-apply-coupon" disabled={busy || !Number(points)} onClick={() => void applyAdjustment({ action: "points", points: Number(points) })}>Apply Points</button>
                         </div>
                       )}
-                      {quote.loyaltyError && <p role="status">{quote.loyaltyError}</p>}
+                      {quote.loyaltyError && <p role="status" className="loyalty-alert-banner alert-error" style={{ marginTop: 12, marginBottom: 0 }}>{quote.loyaltyError}</p>}
                     </div>
                   </div>
                 </div>
@@ -460,11 +460,21 @@ export function CheckoutClient({
                   <input type="text" value={couponCode} onChange={(event) => { attemptKey.current = null; setCouponCode(event.target.value); }} placeholder="Have a coupon?" aria-label="Promo code" disabled={busy} />
                   <button type="button" className="btn-apply-coupon" disabled={busy || !couponCode.trim()} onClick={() => void applyAdjustment({ action: "coupon", code: couponCode })}>Apply</button>
                 </div>
-                {quote.couponError && <p role="status">{quote.couponError}</p>}
+                {quote.couponError && <p role="status" className="coupon-alert-banner alert-error">{quote.couponError}</p>}
                 {quote.couponCode && quote.couponDiscountPaise > 0 && (
                   <div className="applied-coupon-box">
-                    <span>{quote.couponCode} (−{formatRupees(quote.couponDiscountPaise)})</span>
-                    <button type="button" disabled={busy} onClick={() => { attemptKey.current = null; setCouponCode(""); void applyAdjustment({ action: "clear-coupon" }); }}>Remove</button>
+                    <div className="applied-coupon-info">
+                      <span className="applied-coupon-check" aria-hidden="true">✓</span>
+                      <span><strong>{quote.couponCode}</strong> (−{formatRupees(quote.couponDiscountPaise)})</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-remove-coupon"
+                      disabled={busy}
+                      onClick={() => { attemptKey.current = null; setCouponCode(""); void applyAdjustment({ action: "clear-coupon" }); }}
+                    >
+                      Remove
+                    </button>
                   </div>
                 )}
                 <div className="summary-line"><span>Subtotal</span><strong>{formatRupees(quote.subtotalPaise)}</strong></div>

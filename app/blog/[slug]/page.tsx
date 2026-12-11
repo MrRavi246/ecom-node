@@ -174,9 +174,11 @@ export default async function BlogPostPage({ params }: RouteProps) {
                   👤
                 </span>
                 <div>
-                  <strong>{blog.author ?? "Pure Era Culinary Team"}</strong>
+                  <strong style={{ display: "block" }}>
+                    {blog.author ?? "Pure Era Culinary Team"}
+                  </strong>
                   {publishedAt && (
-                    <small>
+                    <small style={{ color: "#64748B", fontSize: "12.5px" }}>
                       Published on{" "}
                       {new Date(publishedAt).toLocaleDateString("en-IN", {
                         year: "numeric",

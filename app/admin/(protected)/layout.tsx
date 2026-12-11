@@ -41,7 +41,7 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
 
   async function handleSignOut() {
     "use server";
-    await signOut({ redirectTo: "/admin/login" });
+    await signOut({ redirectTo: "/login" });
   }
 
   return (

@@ -140,7 +140,12 @@ export function CartClient({
             <div className="free-shipping-card">
               <div className="fs-text">
                 <div className="fs-info-wrap">
-                  <span aria-hidden="true">🚚</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <rect x="1" y="3" width="15" height="13" />
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                    <circle cx="5.5" cy="18.5" r="2.5" />
+                    <circle cx="18.5" cy="18.5" r="2.5" />
+                  </svg>
                   {neededForShipping > 0 ? (
                     <span>
                       Add <strong>{formatRupees(neededForShipping)}</strong> more to unlock{" "}
@@ -226,11 +231,17 @@ export function CartClient({
                           <button
                             className="cart-remove-btn"
                             type="button"
-                            title="Remove item"
+                            title="Remove Item"
                             aria-label={`Remove ${item.name}`}
                             disabled={busy}
+                            style={{ display: "inline-flex", alignItems: "center", color: "#DC2626" }}
                             onClick={() => mutateCart({ action: "remove", productId: item.productId, variantId: item.variantId })}
-                          >×</button>
+                          >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            </svg>
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -238,17 +249,27 @@ export function CartClient({
                 </table>
               ) : (
                 <div style={{ textAlign: "center", padding: "30px 20px" }}>
+                  <div style={{ width: 64, height: 64, background: "#F0FDF4", color: "#00703C", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                      <line x1="3" y1="6" x2="21" y2="6" />
+                      <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
+                  </div>
                   <h3 style={{ fontFamily: "var(--font-heading)", fontSize: 22, color: "#1A241E", marginBottom: 6 }}>
                     {initialError ? "Cart unavailable" : "Your Shopping Cart is Empty"}
                   </h3>
                   <p style={{ color: "#64748B", fontSize: 14, marginBottom: 20 }}>
                     {initialError ?? "Looks like you haven't added any spices yet. Check out our recommendations below!"}
                   </p>
-                  <Link href="/shop" className="btn-continue-shop">Browse All Spices →</Link>
+                  <Link href="/shop" style={{ display: "inline-block", background: "#00703C", color: "#FFFFFF", fontFamily: "var(--font-heading)", fontSize: 14, fontWeight: 800, padding: "12px 28px", borderRadius: 24, textDecoration: "none" }}>
+                    Browse All Spices →
+                  </Link>
                   {initialError && (
                     <button
                       type="button"
                       className="btn-continue-shop"
+                      style={{ marginLeft: 10 }}
                       disabled={busy}
                       onClick={() => mutateCart({ action: "clear" })}
                     >Reset Cart</button>
@@ -266,8 +287,8 @@ export function CartClient({
                       <Image
                         src={storefrontImagePath(product.image)}
                         alt={product.name}
-                        width={180}
-                        height={180}
+                        width={50}
+                        height={50}
                         loading="lazy"
                         className="cart-rec-img"
                       />
@@ -306,12 +327,15 @@ export function CartClient({
               </div>
               {!loggedIn && <p><Link href="/login?next=%2Fcart">Sign in</Link> to apply coupons or Pure Points.</p>}
               {summary.couponCode && summary.couponDiscountPaise > 0 && (
-                <div className="applied-coupon-box">
-                  Coupon <strong>{summary.couponCode}</strong> applied — save {formatRupees(summary.couponDiscountPaise)}
-                  <button type="button" onClick={() => adjust({ action: "clear-coupon" })} disabled={busy}>Remove Coupon</button>
+                <div className="applied-coupon-box" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "#F0FDF4", border: "1px solid #BBF7D0", padding: "12px 18px", borderRadius: 14 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#166534", fontWeight: 800, fontSize: 14 }}>
+                    <span style={{ background: "#00703C", color: "#FFF", width: 24, height: 24, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12 }}>✓</span>
+                    <span>Coupon <strong>{summary.couponCode}</strong> applied • You save {formatRupees(summary.couponDiscountPaise)}</span>
+                  </div>
+                  <button type="button" onClick={() => adjust({ action: "clear-coupon" })} disabled={busy} style={{ background: "#FEE2E2", color: "#991B1B", fontWeight: 800, fontSize: 12, padding: "6px 14px", borderRadius: 12, border: "none", cursor: "pointer" }}>Remove Coupon</button>
                 </div>
               )}
-              {summary.couponError && <p role="status">{summary.couponError}</p>}
+              {summary.couponError && <p role="status" className="coupon-alert-banner alert-error" style={{ width: "100%", marginBottom: 0 }}>{summary.couponError}</p>}
               <div className="cart-action-btns">
                 <Link href="/shop" className="btn-continue-shop">Continue Shopping</Link>
                 {summary.items.length > 0 && (
@@ -340,14 +364,14 @@ export function CartClient({
               <div className="summary-total-line"><span>Grand Total</span><strong className="total-price">{formatRupees(summary.totalPaise)}</strong></div>
               {loggedIn && (
                 <div style={{ background: "#FFF8EE", border: "1px solid #F8D7C2", borderRadius: 16, padding: 16, margin: "16px 0" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                    <strong style={{ color: "#9A3412" }}>Pure Era Circle</strong>
-                    <span>{summary.loyaltyBalance.toLocaleString("en-IN")} Pure Points</span>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                    <strong style={{ fontFamily: "var(--font-heading)", fontSize: 15, color: "#9A3412" }}>Pure Era Circle</strong>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: "#1A241E", background: "#FFF", border: "1px solid #F2C9B7", padding: "4px 10px", borderRadius: 999 }}>{summary.loyaltyBalance.toLocaleString("en-IN")} Pure Points</span>
                   </div>
                   {summary.loyaltyPoints > 0 ? (
-                    <div>
-                      <p>Redeemed {summary.loyaltyPoints} pts (−{formatRupees(summary.loyaltyDiscountPaise)})</p>
-                      <button type="button" onClick={() => adjust({ action: "clear-points" })} disabled={busy}>Remove</button>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#F0FDF4", border: "1px solid #BBF7D0", padding: "10px 14px", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "#166534" }}>
+                      <span>Redeemed <strong>{summary.loyaltyPoints} pts</strong> (−{formatRupees(summary.loyaltyDiscountPaise)})</span>
+                      <button type="button" onClick={() => adjust({ action: "clear-points" })} disabled={busy} style={{ background: "none", border: "none", color: "#DC2626", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Remove</button>
                     </div>
                   ) : summary.loyaltyBalance > 0 ? (
                     <div style={{ display: "flex", gap: 8 }}>
@@ -359,22 +383,56 @@ export function CartClient({
                         onChange={(event) => setPoints(event.target.value)}
                         aria-label="Pure Points to redeem"
                         disabled={busy}
+                        style={{ width: "100%", padding: "9px 12px", border: "1px solid #F2C9B7", borderRadius: 12, fontSize: 13 }}
                       />
                       <button
                         type="button"
                         disabled={busy || !Number(points)}
                         onClick={() => adjust({ action: "points", points: Number(points) })}
+                        style={{ background: "#00703C", color: "#FFF", border: "none", padding: "9px 16px", borderRadius: 12, fontWeight: 800, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}
                       >Use Points</button>
                     </div>
-                  ) : <p>Earn Pure Points on completed orders.</p>}
-                  {summary.loyaltyError && <p role="status">{summary.loyaltyError}</p>}
+                  ) : <p style={{ margin: 0, fontSize: 12, color: "#64748B" }}>Earn Pure Points on completed orders.</p>}
+                  {summary.loyaltyError && <p role="status" style={{ margin: "6px 0 0", fontSize: 12, color: "#991B1B" }}>{summary.loyaltyError}</p>}
                 </div>
               )}
               {summary.items.length > 0 && (
-                <Link href="/checkout" className="btn-place-order">Proceed to Checkout →</Link>
+                loggedIn ? (
+                  <Link href="/checkout" className="btn-checkout-proceed" style={{ textDecoration: "none", textAlign: "center", display: "block" }}>
+                    🔒 Proceed to Secure Checkout →
+                  </Link>
+                ) : (
+                  <>
+                    <Link href="/login?callbackUrl=%2Fcheckout" className="btn-checkout-proceed" style={{ textDecoration: "none", textAlign: "center", display: "block" }}>
+                      🔑 Sign In to Checkout →
+                    </Link>
+                    <p style={{ textAlign: "center", fontSize: 12, color: "#64748B", marginTop: 10 }}>
+                      Your cart is saved! Sign in or create an account to complete your order.
+                    </p>
+                  </>
+                )
               )}
+              <div className="checkout-trust-badges">
+                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                  256-Bit SSL Encrypted Checkout
+                </span>
+                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></svg>
+                  Express Dispatch within 24 Hours
+                </span>
+              </div>
             </div>
           </aside>
+        </div>
+      </section>
+
+      <section className="shop-cta-section">
+        <div className="shop-cta-card">
+          <span className="cta-subtitle">Ready to Season?</span>
+          <h2 className="cta-title">Don&apos;t Wait – Order Your Pure Era Jars Now!</h2>
+          <p className="cta-desc">Experience authentic farm freshness and aromatic flavors with every dish.</p>
+          <Link href="/shop" className="btn-cta-action">View All Products</Link>
         </div>
       </section>
     </main>

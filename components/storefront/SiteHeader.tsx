@@ -3,11 +3,31 @@ import Link from "next/link";
 import { AccountCartStatus } from "./AccountCartStatus";
 
 const categories = [
-  ["Signature Seasonings", "Flavourful blends & gourmet seasoning mixes"],
-  ["Culinary Spices", "Pure single-origin powders & whole spices"],
-  ["Cooking Ingredients", "Garlic, onion powders, salts & kitchen staples"],
-  ["Premium Herbs", "Aromatic oregano, basil, chilli flakes & herbs"],
-  ["Gift Box", "Curated spice boxes & luxury gift hampers"],
+  [
+    "Signature Seasonings",
+    "Flavourful blends & gourmet seasoning mixes",
+    "/assets/images/icons/cat_signature_seasonings_card.svg",
+  ],
+  [
+    "Culinary Spices",
+    "Pure single-origin powders & whole spices",
+    "/assets/images/icons/culinary_spices.svg",
+  ],
+  [
+    "Cooking Ingredients",
+    "Garlic, onion powders, salts & kitchen staples",
+    "/assets/images/icons/cat_cooking_ingredients_card.svg",
+  ],
+  [
+    "Premium Herbs",
+    "Aromatic oregano, basil, chilli flakes & herbs",
+    "/assets/images/icons/cat_premium_herbs_card.svg",
+  ],
+  [
+    "Gift Box",
+    "Curated spice boxes & luxury gift hampers",
+    "/assets/images/icons/cat_gift_box_card.svg",
+  ],
 ] as const;
 
 export function SiteHeader() {
@@ -43,11 +63,38 @@ export function SiteHeader() {
             </Link>
             <ul className="nav-dropdown-menu">
               <li>
-                <Link href="/shop">All Products</Link>
+                <Link href="/shop">
+                  <span className="dropdown-icon">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/assets/images/icons/all_products.svg"
+                      alt="All Products"
+                      width={38}
+                      height={38}
+                      loading="lazy"
+                    />
+                  </span>
+                  <span className="dropdown-text">
+                    <span className="dropdown-title">All Products</span>
+                    <span className="dropdown-desc">
+                      Explore full range of spices &amp; seasonings
+                    </span>
+                  </span>
+                </Link>
               </li>
-              {categories.map(([category, detail]) => (
+              {categories.map(([category, detail, iconSrc]) => (
                 <li key={category}>
                   <Link href={`/shop?category=${encodeURIComponent(category)}`}>
+                    <span className="dropdown-icon">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={iconSrc}
+                        alt={category}
+                        width={38}
+                        height={38}
+                        loading="lazy"
+                      />
+                    </span>
                     <span className="dropdown-text">
                       <span className="dropdown-title">{category}</span>
                       <span className="dropdown-desc">{detail}</span>

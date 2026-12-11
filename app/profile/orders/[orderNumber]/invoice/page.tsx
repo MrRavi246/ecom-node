@@ -69,76 +69,111 @@ export default async function InvoicePage({
   return (
     <SiteFrame>
       <main className="order-invoice-page">
-        <section className="profile-dashboard-section">
-          <div className="profile-dashboard-container">
-            <article className="order-history-card">
-              <header className="panel-header">
-                <div>
-                  <h1 className="panel-title">Pure Era Order Invoice</h1>
-                  <p>Order #{order.order_number} · {date}</p>
+        <section className="order-invoice-section">
+          <div className="order-invoice-container">
+            <article className="order-invoice-card">
+              <header className="order-invoice-header">
+                <div className="order-invoice-brand">
+                  <span className="order-invoice-logo">Pure Era</span>
+                  <span className="order-invoice-tagline">100% Pure &amp; Natural Spices</span>
                 </div>
-                <PrintInvoiceButton />
+                <div className="order-invoice-meta">
+                  <h1 className="order-invoice-title">TAX INVOICE</h1>
+                  <p className="order-invoice-number"><strong>Order #:</strong> {order.order_number}</p>
+                  <p className="order-invoice-date"><strong>Date:</strong> {date}</p>
+                </div>
               </header>
-              <div className="invoice-address">
-                <h2>Delivery address</h2>
-                <p>{order.shipping_name}</p>
-                <p>
-                  {order.shipping_address_line1}
-                  {order.shipping_address_line2 ? `, ${order.shipping_address_line2}` : ""}
-                </p>
-                <p>{order.shipping_city}, {order.shipping_state} {order.shipping_pincode}</p>
-                <p>{order.shipping_phone}</p>
-              </div>
-              <div className="invoice-status">
-                <span>Order status: {order.status ?? "Pending Payment"}</span>
-                <span>Payment: {order.payment_method} · {order.payment_status ?? "Pending"}</span>
-              </div>
-              <div className="invoice-items">
-                <div className="invoice-row invoice-header">
-                  <strong>Item</strong><strong>Qty</strong><strong>Unit price</strong><strong>Amount</strong>
+
+              <div className="order-invoice-info-grid">
+                <div className="order-invoice-box">
+                  <h2>Delivery Address</h2>
+                  <p className="order-invoice-name">{order.shipping_name}</p>
+                  <p>
+                    {order.shipping_address_line1}
+                    {order.shipping_address_line2 ? `, ${order.shipping_address_line2}` : ""}
+                  </p>
+                  <p>{order.shipping_city}, {order.shipping_state} {order.shipping_pincode}</p>
+                  <p>{order.shipping_phone}</p>
                 </div>
-                {order.order_items.map((item, index) => {
-                  const quantity = item.quantity ?? 1;
-                  const unitPaise = toPaise(item.price);
-                  return (
-                    <div className="invoice-row" key={`${item.product_name}:${index}`}>
-                      <span>{item.product_name}{item.unit_size ? ` · ${item.unit_size}` : ""}</span>
-                      <span>{quantity}</span>
-                      <span>{formatRupees(unitPaise)}</span>
-                      <span>{formatRupees(unitPaise * quantity)}</span>
-                    </div>
-                  );
-                })}
+
+                <div className="order-invoice-box">
+                  <h2>Order &amp; Payment</h2>
+                  <p>
+                    <span>Order Status:</span>{" "}
+                    <strong>{(order.status ?? "Pending_Payment").replaceAll("_", " ")}</strong>
+                  </p>
+                  <p>
+                    <span>Payment Method:</span>{" "}
+                    <strong>{order.payment_method}</strong>
+                  </p>
+                  <p>
+                    <span>Payment Status:</span>{" "}
+                    <strong>{order.payment_status ?? "Pending"}</strong>
+                  </p>
+                </div>
               </div>
-              <div className="invoice-totals">
-                <p><span>Subtotal</span><strong>{formatRupees(toPaise(order.subtotal_amount ?? order.total_amount))}</strong></p>
-                <p><span>Shipping</span><strong>{formatRupees(toPaise(order.shipping_amount ?? 0))}</strong></p>
+
+              <div className="order-invoice-table-wrap">
+                <table className="order-invoice-table">
+                  <thead>
+                    <tr>
+                      <th>Description</th>
+                      <th className="col-qty">Qty</th>
+                      <th className="col-price">Unit Price</th>
+                      <th className="col-total">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {order.order_items.map((item, index) => {
+                      const quantity = item.quantity ?? 1;
+                      const unitPaise = toPaise(item.price);
+                      return (
+                        <tr key={`${item.product_name}:${index}`}>
+                          <td>
+                            <span className="invoice-item-name">{item.product_name}</span>
+                            {item.unit_size && <span className="invoice-item-unit"> · {item.unit_size}</span>}
+                          </td>
+                          <td className="col-qty">{quantity}</td>
+                          <td className="col-price">{formatRupees(unitPaise)}</td>
+                          <td className="col-total">{formatRupees(unitPaise * quantity)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="order-invoice-totals">
+                <p>
+                  <span>Subtotal</span>
+                  <strong>{formatRupees(toPaise(order.subtotal_amount ?? order.total_amount))}</strong>
+                </p>
+                <p>
+                  <span>Shipping</span>
+                  <strong>{formatRupees(toPaise(order.shipping_amount ?? 0))}</strong>
+                </p>
                 {order.coupon_code && Number(order.coupon_discount_amount ?? 0) > 0 && (
-                  <p><span>Coupon ({order.coupon_code})</span><strong>−{formatRupees(toPaise(order.coupon_discount_amount ?? 0))}</strong></p>
+                  <p className="invoice-discount-row">
+                    <span>Coupon ({order.coupon_code})</span>
+                    <strong>−{formatRupees(toPaise(order.coupon_discount_amount ?? 0))}</strong>
+                  </p>
                 )}
-                <p className="invoice-total"><span>Order total</span><strong>{formatRupees(toPaise(order.total_amount))}</strong></p>
+                <p className="order-invoice-grand-total">
+                  <span>Order Total</span>
+                  <strong>{formatRupees(toPaise(order.total_amount))}</strong>
+                </p>
               </div>
-              <Link href="/profile?tab=orders#tab-orders" className="btn-prof-shop no-print">Back to your orders</Link>
+
+              <footer className="order-invoice-footer no-print">
+                <Link href="/profile?tab=orders#tab-orders" className="btn-prof-shop prof-btn-outline">
+                  ← Back to Your Orders
+                </Link>
+                <PrintInvoiceButton />
+              </footer>
             </article>
           </div>
         </section>
       </main>
-      <style>{`
-        @media print {
-          .site-header, .site-footer, .preloader, .no-print, button { display: none !important; }
-          .order-invoice-page, .profile-dashboard-section, .profile-dashboard-container { margin: 0 !important; padding: 0 !important; }
-          .order-history-card { box-shadow: none !important; border: 0 !important; }
-        }
-        .invoice-row { display: grid; grid-template-columns: minmax(0, 1fr) 60px 120px 120px; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E2E8F0; }
-        .invoice-header { border-bottom: 2px solid #1A241E; }
-        .invoice-address, .invoice-status, .invoice-totals { margin: 24px 0; }
-        .invoice-totals { max-width: 420px; margin-left: auto; }
-        .invoice-totals p { display: flex; justify-content: space-between; gap: 16px; }
-        .invoice-total { border-top: 2px solid #1A241E; padding-top: 12px; font-size: 1.15rem; }
-        @media (max-width: 640px) {
-          .invoice-row { grid-template-columns: minmax(0, 1fr) 38px 80px 84px; gap: 6px; font-size: 12px; }
-        }
-      `}</style>
     </SiteFrame>
   );
 }
