@@ -218,10 +218,23 @@ const serverEnvSchema = z
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
+const BUILD_PHASE_PLACEHOLDER_ENV: ServerEnv = {
+  NODE_ENV: "production",
+  APP_URL: "https://localhost",
+  TRUST_PROXY: "false",
+  AUTH_SECRET: "build-phase-placeholder-secret-32-chars",
+  DATABASE_URL: "mysql://build:build@localhost:3306/pureera",
+  REDIS_URL: "redis://localhost:6379",
+  MAIL_QUEUE_SECRET: "build-phase-placeholder-secret-32-chars",
+};
+
 export function loadEnv(): ServerEnv {
   const result = serverEnvSchema.safeParse(process.env);
 
   if (!result.success) {
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      return BUILD_PHASE_PLACEHOLDER_ENV;
+    }
     const names = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))].sort();
     throw new Error(`Invalid server environment configuration. Check: ${names.join(", ")}`);
   }

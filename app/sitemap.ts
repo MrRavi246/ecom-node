@@ -4,7 +4,6 @@ import { getSitemapData } from "@/lib/storefront";
 const siteUrl = "https://pureera.co.in";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { products, blogs } = await getSitemapData();
   const corePages: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, changeFrequency: "daily", priority: 1 },
     { url: `${siteUrl}/shop`, changeFrequency: "daily", priority: 0.9 },
@@ -16,6 +15,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/privacy-policy`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${siteUrl}/terms-conditions`, changeFrequency: "monthly", priority: 0.5 },
   ];
+
+  if (!process.env.DATABASE_URL) {
+    return corePages;
+  }
+
+  let products: Awaited<ReturnType<typeof getSitemapData>>["products"] = [];
+  let blogs: Awaited<ReturnType<typeof getSitemapData>>["blogs"] = [];
+  try {
+    ({ products, blogs } = await getSitemapData());
+  } catch {
+    return corePages;
+  }
 
   const productPages: MetadataRoute.Sitemap = products.map((product) => ({
     url: `${siteUrl}/product/${product.id}`,

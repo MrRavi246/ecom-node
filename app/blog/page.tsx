@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -102,6 +103,7 @@ export async function generateMetadata({
 }
 
 async function BlogListing({ searchParams }: { searchParams: SearchParams }) {
+  await connection();
   const parsed = await parseSearchParams(searchParams);
   if (!parsed.success) {
     return <p className="storefront-empty-state">Invalid blog filters.</p>;

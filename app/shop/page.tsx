@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogFilters } from "@/components/storefront/CatalogFilters";
 import { JsonLd } from "@/components/storefront/JsonLd";
@@ -80,7 +81,16 @@ const SACHET_CARDS = [
   },
 ];
 
-export default async function ShopPage() {
+export default function ShopPage() {
+  return (
+    <Suspense fallback={<SiteFrame><main className="shop-page" /></SiteFrame>}>
+      <ShopContent />
+    </Suspense>
+  );
+}
+
+async function ShopContent() {
+  await connection();
   const products = await getCatalogProducts();
   const itemList = products.map((product, index) => {
     const image = storefrontImagePath(product.image);

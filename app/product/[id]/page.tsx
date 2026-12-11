@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/storefront/JsonLd";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { ProductGallery } from "@/components/storefront/ProductGallery";
@@ -16,7 +18,6 @@ import {
   absoluteStorefrontImageUrl,
   storefrontImagePath,
 } from "@/lib/storefront-images";
-import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
 type RouteProps = { params: Promise<{ id: string }> };
@@ -36,11 +37,6 @@ function descriptionFor(name: string, shortDescription: string | null): string {
   }`;
   const codepoints = [...base];
   return codepoints.length > 160 ? `${codepoints.slice(0, 157).join("")}...` : base;
-}
-
-export async function generateStaticParams() {
-  const products = await prisma.products.findMany({ select: { id: true } });
-  return products.map((product) => ({ id: String(product.id) }));
 }
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
@@ -63,7 +59,16 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   };
 }
 
-export default async function ProductPage({ params }: RouteProps) {
+export default function ProductPage({ params }: RouteProps) {
+  return (
+    <Suspense fallback={<SiteFrame><main className="product-detail-page" /></SiteFrame>}>
+      <ProductPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ProductPageContent({ params }: RouteProps) {
+  await connection();
   const product = await productFromParams(params);
   if (!product) notFound();
 

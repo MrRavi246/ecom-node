@@ -3,9 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import sanitizeHtml from "sanitize-html";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/storefront/JsonLd";
 import { SiteFrame } from "@/components/storefront/SiteFrame";
-import { getBlogDetails, getPublishedBlogSlugs } from "@/lib/storefront";
+import { getBlogDetails } from "@/lib/storefront";
 import {
   absoluteStorefrontImageUrl,
   storefrontImagePath,
@@ -72,10 +74,6 @@ const blogSanitizerOptions: sanitizeHtml.IOptions = {
   },
 };
 
-export async function generateStaticParams() {
-  return getPublishedBlogSlugs();
-}
-
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const result = await postFromParams(params);
   if (!result) {
@@ -105,7 +103,16 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   };
 }
 
-export default async function BlogPostPage({ params }: RouteProps) {
+export default function BlogPostPage({ params }: RouteProps) {
+  return (
+    <Suspense fallback={<SiteFrame><main className="article-page" /></SiteFrame>}>
+      <BlogPostContent params={params} />
+    </Suspense>
+  );
+}
+
+async function BlogPostContent({ params }: RouteProps) {
+  await connection();
   const result = await postFromParams(params);
   if (!result) notFound();
 

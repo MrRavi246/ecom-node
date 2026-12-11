@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { CustomerReels } from "@/components/storefront/CustomerReels";
 import { FeaturedFlavorShowcase } from "@/components/storefront/FeaturedFlavorShowcase";
 import { HeroSlider } from "@/components/storefront/HeroSlider";
@@ -74,7 +76,16 @@ const FALLBACK_RECIPES = [
   },
 ];
 
-export default async function Home() {
+export default function Home() {
+  return (
+    <Suspense fallback={<SiteFrame><main className="home-page" /></SiteFrame>}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  await connection();
   const { products, recipes } = await getHomepageData();
   const showcaseItems = [
     {

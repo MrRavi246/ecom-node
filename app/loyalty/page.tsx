@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/storefront/JsonLd";
 import { LoyaltyStatus } from "@/components/storefront/LoyaltyStatus";
 import { SiteFrame } from "@/components/storefront/SiteFrame";
@@ -71,7 +73,16 @@ function LeafIcon({ flipped = false }: { flipped?: boolean }) {
   );
 }
 
-export default async function LoyaltyPage() {
+export default function LoyaltyPage() {
+  return (
+    <Suspense fallback={<SiteFrame><main className="loyalty-page" /></SiteFrame>}>
+      <LoyaltyContent />
+    </Suspense>
+  );
+}
+
+async function LoyaltyContent() {
+  await connection();
   const tiers = await getLoyaltyTiers();
 
   return (
