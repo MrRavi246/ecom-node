@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CatalogProduct } from "@/lib/storefront";
 import { storefrontImagePath } from "@/lib/storefront-images";
+import { AddToCartIconBtn } from "./AddToCartIconBtn";
 
 export function ProductCard({ product }: { product: CatalogProduct }) {
   const hasDiscount = product.originalPrice > product.price;
@@ -12,7 +13,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
       data-name={product.name}
       data-price={product.price}
     >
-      <div className="card-image-box">
+      <div className="card-image-box" style={{ backgroundColor: "#FFFFFF" }}>
         <span className="badge-discount">
           {hasDiscount
             ? `-${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%`
@@ -34,7 +35,9 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
           <span className="rating-count">({product.reviewCount})</span>
         </div>
         <h3 className="product-name">
-          <Link href={`/product/${product.id}`}>{product.name}</Link>
+          <Link href={`/product/${product.id}`} style={{ color: "inherit", textDecoration: "none" }}>
+            {product.name}
+          </Link>
         </h3>
         <div className="product-price">
           <span className="current-price">₹{product.price.toFixed(2)}</span>
@@ -44,11 +47,11 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
         </div>
         <div className="card-actions-row">
           <Link href={`/product/${product.id}`} className="btn-card-buy">
-            View Product
+            Buy Now
           </Link>
+          <AddToCartIconBtn productId={product.id} />
         </div>
       </div>
     </article>
   );
 }
-
