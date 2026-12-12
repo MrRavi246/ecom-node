@@ -32,14 +32,21 @@ export function ProductGallery({ product }: { product: ProductDetails }) {
 
   const images = useMemo(() => {
     const variantImages = parseVariantImages(selectedVariant?.images ?? null);
-    return [
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const raw of [
       selectedVariant?.image,
       ...variantImages,
       ...product.galleryImages,
       product.image,
-    ].filter((image, index, list): image is string =>
-      Boolean(image) && list.indexOf(image) === index,
-    );
+    ]) {
+      if (!raw) continue;
+      const normalized = storefrontImagePath(raw);
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      result.push(raw);
+    }
+    return result;
   }, [product.galleryImages, product.image, selectedVariant]);
 
   const [activeImage, setActiveImage] = useState(images[0] ?? product.image);
@@ -395,17 +402,17 @@ export function ProductGallery({ product }: { product: ProductDetails }) {
         </div>
 
         {wishlistMessage && (
-          <p role="status" style={{ fontSize: "13px", fontWeight: 600, marginTop: "8px" }}>
-            {wishlistMessage}
+          <div className="pdetail-wishlist-notice" role="status">
+            <span>{wishlistMessage}</span>
             {wishlistNeedsLogin && (
-              <>
-                {" "}
-                <Link href={`/login?next=${encodeURIComponent(`/product/${product.id}`)}`}>
-                  Sign in
-                </Link>
-              </>
+              <Link
+                className="pdetail-wishlist-signin"
+                href={`/login?next=${encodeURIComponent(`/product/${product.id}`)}`}
+              >
+                Sign in
+              </Link>
             )}
-          </p>
+          </div>
         )}
 
         <div className="pdetail-shipping-tracker">

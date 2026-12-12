@@ -14,7 +14,8 @@ export default async function RegisterPage({
 }) {
   await connection();
   const params = await searchParams;
-  const next = canRedirectLocally(params.next ?? "/profile", loadEnv().APP_URL);
+  const env = loadEnv();
+  const next = canRedirectLocally(params.next ?? "/profile", env.APP_URL);
 
   return (
     <AuthShell variant="register">
@@ -24,7 +25,11 @@ export default async function RegisterPage({
           Already have an account? <Link href="/login">Sign In</Link>
         </p>
       </div>
-      <AccountForm mode="register" redirectTo={next} />
+      <AccountForm
+        mode="register"
+        redirectTo={next}
+        googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)}
+      />
     </AuthShell>
   );
 }

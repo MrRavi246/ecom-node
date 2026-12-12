@@ -18,23 +18,26 @@ export function LoyaltyStatus() {
   const [status, setStatus] = useState<LoyaltyStatusResponse | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     void fetch("/api/storefront/loyalty", {
       cache: "no-store",
-      signal: controller.signal,
     })
       .then(async (response) => {
         if (!response.ok) throw new Error("Unable to load loyalty status");
         return (await response.json()) as LoyaltyStatusResponse;
       })
-      .then(setStatus)
-      .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
+      .then((data) => {
+        if (active) setStatus(data);
+      })
+      .catch(() => {
+        if (active) {
           console.error("Could not load loyalty status");
           setStatus({ loggedIn: false });
         }
       });
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (!status) {

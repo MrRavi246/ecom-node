@@ -1,6 +1,16 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { AccountCartStatus } from "./AccountCartStatus";
+
+const ANNOUNCEMENTS = [
+  { icon: "🌱", bold: "100% Organic & Natural", rest: "Seasonings & Spices" },
+  { icon: "🚚", bold: "Free Shipping", rest: "on all orders above ₹249 across India" },
+  { icon: "✨", bold: "100% Artificial color", rest: "& Preservative Free" },
+] as const;
 
 const categories = [
   [
@@ -31,19 +41,100 @@ const categories = [
 ] as const;
 
 export function SiteHeader() {
+  const pathname = usePathname();
+  const [scrolled, setScrolled] = useState(false);
+  const [announcement, setAnnouncement] = useState<{
+    index: number;
+    exitIndex: number | null;
+    exitDir: "prev" | "next";
+  }>({ index: 0, exitIndex: null, exitDir: "prev" });
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 40);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setAnnouncement((prev) => ({
+        index: (prev.index + 1) % ANNOUNCEMENTS.length,
+        exitIndex: prev.index,
+        exitDir: "prev",
+      }));
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const stepAnnouncement = (dir: -1 | 1) => {
+    setAnnouncement((prev) => ({
+      index: (prev.index + dir + ANNOUNCEMENTS.length) % ANNOUNCEMENTS.length,
+      exitIndex: prev.index,
+      exitDir: dir > 0 ? "prev" : "next",
+    }));
+  };
+
+  const isTransparentHero = pathname === "/" || pathname === "/about";
+
   return (
     <>
-      <div className="top-announcement-bar" id="top">
+      <div id="top" />
+      <div
+        className={`top-announcement-bar${scrolled ? " is-hidden" : ""}`}
+        id="topAnnouncementBar"
+      >
         <div className="announcement-wrapper">
-          <span className="announcement-icon" aria-hidden="true">
-            🌱
-          </span>
-          <span className="announcement-text">
-            <strong>100% Organic &amp; Natural</strong> Seasonings &amp; Spices
-          </span>
+          <button
+            type="button"
+            className="announcement-nav-btn"
+            aria-label="Previous announcement"
+            onClick={() => stepAnnouncement(-1)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <div className="announcement-text-slider" aria-live="polite">
+            {ANNOUNCEMENTS.map((item, idx) => {
+              const isActive = idx === announcement.index;
+              const isExiting = idx === announcement.exitIndex && !isActive;
+              const cls = isActive
+                ? "announcement-item active"
+                : isExiting
+                  ? `announcement-item exit-${announcement.exitDir}`
+                  : "announcement-item";
+              return (
+                <div className={cls} key={item.bold}>
+                  <span className="announcement-icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span>
+                    <strong>{item.bold}</strong> {item.rest}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            className="announcement-nav-btn"
+            aria-label="Next announcement"
+            onClick={() => stepAnnouncement(1)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
         </div>
       </div>
-      <nav className="navbar" id="navbar" aria-label="Main navigation">
+      <nav
+        className={`navbar${!isTransparentHero ? " navbar-solid" : ""}${scrolled ? " scrolled" : ""}`}
+        id="navbar"
+        aria-label="Main navigation"
+      >
         <Link href="/" className="nav-logo" aria-label="Pure Era home">
           <Image
             src="/assets/images/logo/Pure%20Era.webp"
@@ -55,10 +146,15 @@ export function SiteHeader() {
         </Link>
         <ul className="nav-menu">
           <li>
-            <Link href="/">Home</Link>
+            <Link href="/" className={pathname === "/" ? "nav-link-active" : undefined}>
+              Home
+            </Link>
           </li>
           <li className="nav-item-dropdown">
-            <Link href="/shop">
+            <Link
+              href="/shop"
+              className={pathname.startsWith("/shop") ? "nav-link-active" : undefined}
+            >
               Shop <span className="dropdown-arrow">▾</span>
             </Link>
             <ul className="nav-dropdown-menu">
@@ -105,41 +201,41 @@ export function SiteHeader() {
             </ul>
           </li>
           <li>
-            <Link href="/about">About</Link>
+            <Link href="/about" className={pathname === "/about" ? "nav-link-active" : undefined}>
+              About
+            </Link>
           </li>
           <li>
             <Link href="/PureEra-CookBook/">Cook Book</Link>
           </li>
           <li>
-            <Link href="/blog">Blog</Link>
+            <Link href="/blog" className={pathname.startsWith("/blog") ? "nav-link-active" : undefined}>
+              Blog
+            </Link>
           </li>
           <li>
-            <Link href="/loyalty">Reward</Link>
+            <Link href="/loyalty" className={pathname === "/loyalty" ? "nav-link-active" : undefined}>
+              Reward
+            </Link>
           </li>
         </ul>
         <div className="nav-icons">
-          <form action="/shop" method="get" className="nav-search-form">
-            <label className="sr-only" htmlFor="nav-search">
-              Search products
-            </label>
-            <input id="nav-search" name="search" placeholder="Search" />
-            <button type="submit" aria-label="Search">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
-            </button>
-          </form>
+          <Link href="/shop" className="nav-icon-btn" aria-label="Search">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+          </Link>
           <AccountCartStatus />
           <details className="mobile-nav-menu">
             <summary aria-label="Open navigation menu">☰</summary>
@@ -175,4 +271,3 @@ export function SiteHeader() {
     </>
   );
 }
-

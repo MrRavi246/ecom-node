@@ -22,12 +22,22 @@ export async function CustomerReels() {
       creator: reel.creator,
       tag: reel.tag,
       name: reel.name,
+      fullName: reel.fullName,
       price: reel.price,
       originalPrice: reel.originalPrice,
+      description: reel.description,
+      whyLoveIt: reel.whyLoveIt,
       imageSrc: storefrontImagePath(reel.image),
       posterSrc,
       loopVideoSrc: assetPath(reel.loopVideo),
       fullVideoSrc: assetPath(reel.fullVideo),
+      variants: reel.variants.map((variant) => ({
+        id: variant.id,
+        unitSize: variant.unitSize,
+        price: variant.price,
+        originalPrice: variant.originalPrice,
+        imageSrc: variant.image ? storefrontImagePath(variant.image) : null,
+      })),
     };
   });
 

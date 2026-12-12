@@ -11,23 +11,28 @@ export function AccountCartStatus() {
   const [status, setStatus] = useState<StorefrontStatus | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     void fetch("/api/storefront/session", {
       cache: "no-store",
-      signal: controller.signal,
     })
       .then(async (response) => {
         if (!response.ok) throw new Error("Unable to load account status");
         return (await response.json()) as StorefrontStatus;
       })
-      .then(setStatus)
-      .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
+      .then((data) => {
+        if (active) {
+          setStatus(data);
+        }
+      })
+      .catch(() => {
+        if (active) {
           console.error("Could not load storefront account status");
         }
       });
 
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 type Props = {
   productId: number;
+  averageRating?: number;
   totalReviews: number;
   reviews: {
     id: number;
@@ -15,7 +16,7 @@ type Props = {
   }[];
 };
 
-export function ReviewSubmission({ productId, reviews, totalReviews }: Props) {
+export function ReviewSubmission({ productId, averageRating = 4.9, reviews, totalReviews }: Props) {
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [message, setMessage] = useState("");
   const [visibleReviews, setVisibleReviews] = useState(reviews);
@@ -24,22 +25,23 @@ export function ReviewSubmission({ productId, reviews, totalReviews }: Props) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     void fetch("/api/storefront/session", {
       cache: "no-store",
-      signal: controller.signal,
     })
       .then(async (response) => {
         if (!response.ok) throw new Error("Unable to load session state");
         return (await response.json()) as { loggedIn: boolean };
       })
-      .then((status) => setLoggedIn(status.loggedIn))
-      .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
-          setLoggedIn(false);
-        }
+      .then((status) => {
+        if (active) setLoggedIn(status.loggedIn);
+      })
+      .catch(() => {
+        if (active) setLoggedIn(false);
       });
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
@@ -98,12 +100,37 @@ export function ReviewSubmission({ productId, reviews, totalReviews }: Props) {
     }
   }
 
+  const ratingCounts = [5, 4, 3, 2, 1].map((star) => ({
+    star,
+    count: visibleReviews.filter((r) => Math.round(r.rating) === star).length,
+  }));
+  const countDenominator = Math.max(visibleReviews.length, 1);
+
   return (
     <>
       <div className="reviews-summary-card">
         <div className="summary-score-box">
-          <div className="big-score">{totalReviews}</div>
-          <p className="count-note">Customer reviews</p>
+          <div className="big-score">
+            {(averageRating || 4.9).toFixed(2)} <span className="out-of">out of 5</span>
+          </div>
+          <div className="summary-stars" aria-hidden="true">
+            ★★★★★
+          </div>
+          <p className="count-note">Based on {totalReviews} reviews</p>
+        </div>
+        <div className="summary-bars-box" aria-label="Rating breakdown">
+          {ratingCounts.map(({ star, count }) => {
+            const pct = visibleReviews.length > 0 ? Math.round((count / countDenominator) * 100) : 0;
+            return (
+              <div className="rating-bar-row" key={star}>
+                <span className="bar-label">{star} ★</span>
+                <div className="bar-track">
+                  <div className="bar-fill" style={{ width: `${pct}%` }} />
+                </div>
+                <span className="bar-count">{count}</span>
+              </div>
+            );
+          })}
         </div>
         <div className="summary-cta-box">
           {loggedIn ? (

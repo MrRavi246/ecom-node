@@ -11,7 +11,7 @@ import {
   readCheckoutAdjustments,
 } from "@/services/checkout/cart-state";
 import { buildCheckoutQuote, getQuotePricing } from "@/services/checkout/checkout-data";
-import { fromPaise, toPaise } from "@/services/checkout/money";
+import { formatRupees, toPaise } from "@/services/checkout/money";
 import { serializePricedLine } from "@/services/checkout/pricing";
 import { CartClient, type CartSummary } from "@/components/storefront/CartClient";
 
@@ -127,7 +127,7 @@ async function CartContent() {
         recommendations={recommendations.map((product) => ({
           id: product.id,
           name: product.name,
-          price: fromPaise(toPaise(product.price)),
+          price: formatRupees(toPaise(product.price)),
           image: product.image_url,
           variantId: product.product_variants[0]?.id ?? null,
         }))}

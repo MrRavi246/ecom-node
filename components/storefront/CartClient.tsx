@@ -134,7 +134,7 @@ export function CartClient({
       </section>
 
       <section className="cart-main-section">
-        <div className="cart-main-container" style={{ alignItems: "start", gridTemplateColumns: "1.55fr 1fr" }}>
+        <div className="cart-main-container" style={{ alignItems: "start" }}>
           <div className="cart-items-col">
             {error && <p role="alert" className="coupon-alert-banner alert-error">{error}</p>}
             <div className="free-shipping-card">
@@ -325,7 +325,11 @@ export function CartClient({
                   onClick={() => adjust({ action: "coupon", code: couponCode })}
                 >Apply</button>
               </div>
-              {!loggedIn && <p><Link href="/login?next=%2Fcart">Sign in</Link> to apply coupons or Pure Points.</p>}
+              {!loggedIn && (
+                <p className="cart-signin-note">
+                  <Link href="/login?next=%2Fcart">Sign in</Link> to apply coupons or Pure Points.
+                </p>
+              )}
               {summary.couponCode && summary.couponDiscountPaise > 0 && (
                 <div className="applied-coupon-box" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "#F0FDF4", border: "1px solid #BBF7D0", padding: "12px 18px", borderRadius: 14 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#166534", fontWeight: 800, fontSize: 14 }}>

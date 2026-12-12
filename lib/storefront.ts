@@ -358,6 +358,7 @@ export async function getProductReviews(
 
 export async function getRelatedProducts(
   productId: number,
+  limit = 8,
 ): Promise<CatalogProduct[]> {
   "use cache";
   cacheLife(CACHE_LIFE);
@@ -366,7 +367,7 @@ export async function getRelatedProducts(
   const products = await prisma.products.findMany({
     where: { id: { not: productId } },
     orderBy: [{ rating: "desc" }, { id: "desc" }],
-    take: 2,
+    take: limit,
     select: {
       id: true,
       name: true,
@@ -557,6 +558,9 @@ export async function getLoyaltyTiers() {
   });
   const mappedTiers = tiers.map((tier) => ({
     ...tier,
+    minimum_spend: Number(tier.minimum_spend),
+    points_per_100:
+      tier.points_per_100 === null ? null : Number(tier.points_per_100),
     minimumSpend: Number(tier.minimum_spend),
     pointsPer100:
       tier.points_per_100 === null ? null : Number(tier.points_per_100),
@@ -756,15 +760,25 @@ export async function getCustomerReels() {
       loopVideo: definition.loopVideo,
       poster: definition.poster,
       name,
+      fullName: product.name,
       productId: product.id,
-      image: product.image_url,
+      image: featuredVariant?.image_url ?? product.image_url,
       price,
       originalPrice,
       description:
-        product.why_love_it ??
         product.short_description ??
         product.full_description ??
+        product.why_love_it ??
         "Made with 100% natural spices and herbs.",
+      whyLoveIt: product.why_love_it,
+      variants: productVariants.map((variant) => ({
+        id: variant.id,
+        unitSize: variant.unit_size,
+        price: Number(variant.price),
+        originalPrice:
+          variant.original_price === null ? null : Number(variant.original_price),
+        image: variant.image_url,
+      })),
     };
   });
 }

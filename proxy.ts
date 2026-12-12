@@ -21,9 +21,10 @@ function usesNonce(pathname: string): boolean {
 }
 
 function makeContentSecurityPolicy(nonce?: string): string {
+  const devEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
   const scriptPolicy = nonce
-    ? `'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com https://accounts.google.com`
-    : "'self' 'unsafe-inline' https://checkout.razorpay.com https://accounts.google.com https://apis.google.com";
+    ? `'self' 'nonce-${nonce}' 'strict-dynamic'${devEval} https://checkout.razorpay.com https://accounts.google.com`
+    : `'self' 'unsafe-inline'${devEval} https://checkout.razorpay.com https://accounts.google.com https://apis.google.com`;
   const stylePolicy = "'self' 'unsafe-inline' https://fonts.googleapis.com";
   const directives = [
     "default-src 'self'",
