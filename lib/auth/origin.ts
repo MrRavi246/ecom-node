@@ -9,11 +9,41 @@ export function hasSameOrigin(request: Request, appUrl: string): boolean {
     return false;
   }
 
+  let parsedOrigin: string;
   try {
-    return new URL(requestOrigin).origin === new URL(appUrl).origin;
+    parsedOrigin = new URL(requestOrigin).origin;
   } catch {
     return false;
   }
+
+  const trimmedAppUrl = appUrl.trim();
+  if (trimmedAppUrl) {
+    try {
+      if (parsedOrigin === new URL(trimmedAppUrl).origin) {
+        return true;
+      }
+    } catch {
+      // Fall through to host-based check if APP_URL is malformed
+    }
+  }
+
+  const trustProxy = process.env.TRUST_PROXY?.trim() === "true";
+  const hostHeader =
+    (trustProxy ? request.headers.get("x-forwarded-host") : null)?.split(",")[0]?.trim() ||
+    request.headers.get("host")?.split(",")[0]?.trim();
+
+  if (hostHeader) {
+    const forwardedProto = trustProxy
+      ? request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase()
+      : undefined;
+    const protocol =
+      forwardedProto === "http" || forwardedProto === "https"
+        ? forwardedProto
+        : new URL(request.url).protocol.replace(":", "");
+    return parsedOrigin === `${protocol}://${hostHeader}`;
+  }
+
+  return false;
 }
 
 export function requireSameOrigin(request: Request): NextResponse | null {
