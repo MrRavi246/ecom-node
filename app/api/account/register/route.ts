@@ -33,20 +33,29 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const email = parsed.data.email.toLowerCase();
-  const limit = await consumeRateLimit("register", email, request);
-  if (!limit.allowed) {
-    return NextResponse.json({ error: "Too many registration attempts" }, { status: 429 });
-  }
+  try {
+    const limit = await consumeRateLimit("register", email, request);
+    if (!limit.allowed) {
+      return NextResponse.json({ error: "Too many registration attempts" }, { status: 429 });
+    }
 
-  const created = await registerCustomer({
-    firstName: parsed.data.firstName,
-    lastName: parsed.data.lastName,
-    email,
-    phone: parsed.data.phone,
-    password: parsed.data.password,
-  });
-  if (!created) {
-    return NextResponse.json({ error: "An account with that email already exists" }, { status: 409 });
+    const created = await registerCustomer({
+      firstName: parsed.data.firstName,
+      lastName: parsed.data.lastName,
+      email,
+      phone: parsed.data.phone,
+      password: parsed.data.password,
+    });
+    if (!created) {
+      return NextResponse.json({ error: "An account with that email already exists" }, { status: 409 });
+    }
+  } catch (error) {
+    console.error("[register] Registration error:", error);
+    const message =
+      error instanceof Error && error.message.includes("SMTP configuration")
+        ? "Email service is not configured yet. Please contact support."
+        : "Unable to complete registration right now. Please try again.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 
   const redirectTo = canRedirectLocally(

@@ -51,11 +51,20 @@ return { count, redis.call("PTTL", KEYS[1]) }
 class RedisCounterStore implements CounterStore {
   private readonly client;
   private connectPromise: Promise<unknown> | undefined;
+  private failed = false;
 
   constructor(url: string) {
-    this.client = createClient({ url });
+    this.client = createClient({
+      url,
+      socket: {
+        connectTimeout: 2000,
+        reconnectStrategy: false,
+      },
+    });
     this.client.on("error", () => {
-      console.error("Redis rate-limit connection error");
+      this.failed = true;
+      this.connectPromise = undefined;
+      console.error("Redis rate-limit connection error; falling back to in-memory store");
     });
   }
 
@@ -64,22 +73,38 @@ class RedisCounterStore implements CounterStore {
     windowMs: number,
     now: number,
   ): Promise<{ count: number; resetAt: number }> {
-    this.connectPromise ??= this.client.connect().then(() => undefined);
-    await this.connectPromise;
-
-    const result = await this.client.eval(redisIncrementScript, {
-      keys: [key],
-      arguments: [String(windowMs)],
-    });
-    if (!Array.isArray(result) || result.length !== 2) {
-      throw new Error("Redis returned an invalid rate-limit counter");
-    }
-    const [count, ttl] = result;
-    if (typeof count !== "number" || typeof ttl !== "number") {
-      throw new Error("Redis returned an invalid rate-limit counter");
+    if (this.failed) {
+      return developmentStore.increment(key, windowMs, now);
     }
 
-    return { count, resetAt: now + ttl };
+    try {
+      this.connectPromise ??= this.client.connect().then(() => undefined);
+      await Promise.race([
+        this.connectPromise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Redis connect timeout")), 2500)),
+      ]);
+
+      const result = await Promise.race([
+        this.client.eval(redisIncrementScript, {
+          keys: [key],
+          arguments: [String(windowMs)],
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Redis eval timeout")), 2500)),
+      ]);
+      if (!Array.isArray(result) || result.length !== 2) {
+        throw new Error("Redis returned an invalid rate-limit counter");
+      }
+      const [count, ttl] = result;
+      if (typeof count !== "number" || typeof ttl !== "number") {
+        throw new Error("Redis returned an invalid rate-limit counter");
+      }
+
+      return { count, resetAt: now + ttl };
+    } catch {
+      this.failed = true;
+      this.connectPromise = undefined;
+      return developmentStore.increment(key, windowMs, now);
+    }
   }
 }
 
