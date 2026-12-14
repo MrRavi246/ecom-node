@@ -34,9 +34,9 @@ function getProductionTransport(
     secure: encryption === "ssl",
     requireTLS: encryption === "tls" || encryption === "starttls",
     auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD },
-    connectionTimeout: 15_000,
-    greetingTimeout: 15_000,
-    socketTimeout: 45_000,
+    connectionTimeout: 5_000,
+    greetingTimeout: 5_000,
+    socketTimeout: 15_000,
   });
   return productionTransport;
 }

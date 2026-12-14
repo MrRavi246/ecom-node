@@ -65,11 +65,16 @@ export async function registerCustomer(input: {
     return created;
   });
 
-  await sendAuthEmail({
-    to: user.email,
-    subject: "Verify your PureEra account",
-    text: `Hello ${user.first_name},\n\nYour verification code is ${otp}. It expires in 10 minutes.`,
-  });
+  try {
+    await sendAuthEmail({
+      to: user.email,
+      subject: "Verify your PureEra account",
+      text: `Hello ${user.first_name},\n\nYour verification code is ${otp}. It expires in 10 minutes.`,
+    });
+  } catch (error) {
+    await prisma.users.delete({ where: { id: user.id } }).catch(() => undefined);
+    throw error;
+  }
   return true;
 }
 

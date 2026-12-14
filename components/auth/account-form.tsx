@@ -70,10 +70,18 @@ export function AccountForm({
         credentials: "same-origin",
         body: JSON.stringify(body),
       });
-      const result = (await response.json()) as ApiResponse;
+      const rawText = await response.text();
+      let result: ApiResponse = {};
+      try {
+        result = rawText ? (JSON.parse(rawText) as ApiResponse) : {};
+      } catch {
+        setIsError(true);
+        setMessage(`Server error (${response.status}). Please try again.`);
+        return;
+      }
       if (!response.ok) {
         setIsError(true);
-        setMessage(result.error ?? "The request could not be completed.");
+        setMessage(result.error ?? `Request failed (${response.status}).`);
         return;
       }
 
