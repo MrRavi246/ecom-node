@@ -31,7 +31,10 @@ const serverEnvSchema = z
       emptyStringToUndefined,
       z.enum(["development", "test", "production"]).default("development"),
     ),
-    APP_URL: z.string().url(),
+    APP_URL: z.preprocess(
+      emptyStringToUndefined,
+      z.string().url().default("https://pureera.co.in"),
+    ),
     TRUST_PROXY: z.preprocess(
       emptyStringToUndefined,
       z.enum(["true", "false"]).default("false"),
@@ -79,99 +82,6 @@ const serverEnvSchema = z
     LORRIGO_REQUEST_TIMEOUT: optionalPositiveInteger,
     UPLOAD_DIR: optionalString,
     REDIS_URL: optionalRedisUrl,
-  })
-  .superRefine((values, context) => {
-    const groups = [
-      ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"],
-      [
-        "SMTP_HOST",
-        "SMTP_PORT",
-        "SMTP_USER",
-        "SMTP_PASSWORD",
-        "SMTP_ENCRYPTION",
-        "SMTP_FROM_ADDRESS",
-        "SMTP_FROM_NAME",
-      ],
-    ] as const;
-
-    for (const group of groups) {
-      const configured = group.some((key) => {
-        const value = values[key];
-        return value !== undefined && String(value).trim() !== "";
-      });
-      if (configured) {
-        for (const key of group) {
-          const value = values[key];
-          if (value === undefined || String(value).trim() === "") {
-            context.addIssue({
-              code: "custom",
-              path: [key],
-              message: "is required when this integration is configured",
-            });
-          }
-        }
-      }
-    }
-
-    const googleKeys = [
-      "GOOGLE_CLIENT_ID",
-      "GOOGLE_CLIENT_SECRET",
-      "GOOGLE_REDIRECT_URI",
-    ] as const;
-    if (googleKeys.some((key) => values[key] !== undefined)) {
-      for (const key of googleKeys) {
-        if (values[key] === undefined) {
-          context.addIssue({
-            code: "custom",
-            path: [key],
-            message: "is required when Google login is configured",
-          });
-        }
-      }
-    }
-
-    const lorrigoKeys = [
-      "LORRIGO_BASE_URL",
-      "LORRIGO_API_EMAIL",
-      "LORRIGO_API_PASSWORD",
-      "LORRIGO_API_TOKEN",
-      "LORRIGO_WEBHOOK_SECRET",
-    ] as const;
-    const lorrigoConfigured = lorrigoKeys.some((key) => {
-      const value = values[key];
-      return value !== undefined && String(value).trim() !== "";
-    });
-
-    if (lorrigoConfigured) {
-      for (const key of [
-        "LORRIGO_BASE_URL",
-        "LORRIGO_API_EMAIL",
-        "LORRIGO_WEBHOOK_SECRET",
-        "LORRIGO_PICKUP_NAME",
-        "LORRIGO_PICKUP_ADDRESS",
-        "LORRIGO_PICKUP_CITY",
-        "LORRIGO_PICKUP_STATE",
-        "LORRIGO_PICKUP_PINCODE",
-        "LORRIGO_PICKUP_PHONE",
-      ] as const) {
-        const value = values[key];
-        if (value === undefined || String(value).trim() === "") {
-          context.addIssue({
-            code: "custom",
-            path: [key],
-            message: "is required when Lorrigo is configured",
-          });
-        }
-      }
-
-      if (!values.LORRIGO_API_PASSWORD && !values.LORRIGO_API_TOKEN) {
-        context.addIssue({
-          code: "custom",
-          path: ["LORRIGO_API_PASSWORD"],
-          message: "or LORRIGO_API_TOKEN is required when Lorrigo is configured",
-        });
-      }
-    }
   });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
