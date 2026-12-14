@@ -37,6 +37,7 @@ export const prisma =
       },
       {
         database,
+        useTextProtocol: true,
         onConnectionError: (err) => {
           console.error("[prisma] MySQL connection error:", err.code, err.message);
         },
