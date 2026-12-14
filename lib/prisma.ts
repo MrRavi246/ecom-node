@@ -34,6 +34,7 @@ export const prisma =
         connectTimeout: 10000,
         allowPublicKeyRetrieval: true,
         collation: "UTF8MB4_UNICODE_CI",
+        initSql: "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci",
       },
       {
         database,
