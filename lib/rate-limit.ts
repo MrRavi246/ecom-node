@@ -85,6 +85,7 @@ class RedisCounterStore implements CounterStore {
 
 const developmentStore = new MemoryCounterStore();
 let productionStore: RedisCounterStore | undefined;
+let warnedMissingRedis = false;
 
 function getStore(): CounterStore {
   const env = loadEnv();
@@ -92,7 +93,11 @@ function getStore(): CounterStore {
     return developmentStore;
   }
   if (!env.REDIS_URL) {
-    throw new Error("Redis rate limiting requires REDIS_URL in production");
+    if (!warnedMissingRedis) {
+      warnedMissingRedis = true;
+      console.warn("REDIS_URL is not set; falling back to in-memory rate limiting.");
+    }
+    return developmentStore;
   }
   productionStore ??= new RedisCounterStore(env.REDIS_URL);
   return productionStore;

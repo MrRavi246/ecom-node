@@ -7,6 +7,14 @@ const nextConfig: NextConfig = {
     loader: "custom",
     loaderFile: "./lib/image-loader.ts",
   },
+  async rewrites() {
+    return [
+      {
+        source: "/favicon.ico",
+        destination: "/assets/images/logo/favicon.png",
+      },
+    ];
+  },
   async headers() {
     if (process.env.NODE_ENV !== "development") return [];
     return [

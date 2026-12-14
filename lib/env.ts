@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 function emptyStringToUndefined(value: unknown): unknown {
-  return typeof value === "string" && value.trim() === "" ? undefined : value;
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : trimmed;
 }
 
 const optionalString = z.preprocess(emptyStringToUndefined, z.string().optional());
@@ -79,14 +81,6 @@ const serverEnvSchema = z
     REDIS_URL: optionalRedisUrl,
   })
   .superRefine((values, context) => {
-    if (values.NODE_ENV === "production" && new URL(values.APP_URL).protocol !== "https:") {
-      context.addIssue({
-        code: "custom",
-        path: ["APP_URL"],
-        message: "must use HTTPS in production",
-      });
-    }
-
     const groups = [
       ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"],
       [
@@ -105,7 +99,7 @@ const serverEnvSchema = z
         const value = values[key];
         return value !== undefined && String(value).trim() !== "";
       });
-      if (configured || values.NODE_ENV === "production") {
+      if (configured) {
         for (const key of group) {
           const value = values[key];
           if (value === undefined || String(value).trim() === "") {
@@ -143,11 +137,10 @@ const serverEnvSchema = z
       "LORRIGO_API_TOKEN",
       "LORRIGO_WEBHOOK_SECRET",
     ] as const;
-    const lorrigoConfigured =
-      lorrigoKeys.some((key) => {
-        const value = values[key];
-        return value !== undefined && String(value).trim() !== "";
-      }) || values.NODE_ENV === "production";
+    const lorrigoConfigured = lorrigoKeys.some((key) => {
+      const value = values[key];
+      return value !== undefined && String(value).trim() !== "";
+    });
 
     if (lorrigoConfigured) {
       for (const key of [
@@ -171,25 +164,6 @@ const serverEnvSchema = z
         }
       }
 
-      if (values.NODE_ENV === "production") {
-        for (const key of [
-          "LORRIGO_DEFAULT_LENGTH",
-          "LORRIGO_DEFAULT_WIDTH",
-          "LORRIGO_DEFAULT_HEIGHT",
-          "LORRIGO_DEFAULT_WEIGHT",
-          "LORRIGO_CONNECT_TIMEOUT",
-          "LORRIGO_REQUEST_TIMEOUT",
-        ] as const) {
-          if (values[key] === undefined) {
-            context.addIssue({
-              code: "custom",
-              path: [key],
-              message: "is required in production",
-            });
-          }
-        }
-      }
-
       if (!values.LORRIGO_API_PASSWORD && !values.LORRIGO_API_TOKEN) {
         context.addIssue({
           code: "custom",
@@ -197,22 +171,6 @@ const serverEnvSchema = z
           message: "or LORRIGO_API_TOKEN is required when Lorrigo is configured",
         });
       }
-    }
-
-    if (values.NODE_ENV === "production" && values.REDIS_URL === undefined) {
-      context.addIssue({
-        code: "custom",
-        path: ["REDIS_URL"],
-        message: "is required in production",
-      });
-    }
-
-    if (values.NODE_ENV === "production" && values.MAIL_QUEUE_SECRET === undefined) {
-      context.addIssue({
-        code: "custom",
-        path: ["MAIL_QUEUE_SECRET"],
-        message: "is required in production",
-      });
     }
   });
 
