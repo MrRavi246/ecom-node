@@ -10,6 +10,7 @@ const allowedTypes: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".jpg": "image/jpeg",
   ".png": "image/png",
+  ".svg": "image/svg+xml",
   ".webp": "image/webp",
 };
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -48,18 +49,33 @@ export async function GET(
   }
 
   const env = loadEnv();
+  const publicRoot = path.resolve(/*turbopackIgnore: true*/ process.cwd(), "public");
   const staticAsset =
     segments[0] === "assets" || segments[0] === "PureEra-CookBook";
-  const configuredRoot = staticAsset
-    ? path.resolve(/*turbopackIgnore: true*/ process.cwd(), "public")
-    : env.UPLOAD_DIR
-      ? path.resolve(/*turbopackIgnore: true*/ process.cwd(), env.UPLOAD_DIR)
-      : path.resolve(/*turbopackIgnore: true*/ process.cwd(), "../php");
+  const candidateRoots = staticAsset
+    ? [publicRoot]
+    : [
+        env.UPLOAD_DIR
+          ? path.resolve(/*turbopackIgnore: true*/ process.cwd(), env.UPLOAD_DIR)
+          : path.resolve(/*turbopackIgnore: true*/ process.cwd(), "../php"),
+        publicRoot,
+      ];
 
   try {
-    const root = await realpath(configuredRoot);
-    const target = await realpath(path.resolve(root, ...segments));
-    if (!target.startsWith(`${root}${path.sep}`)) {
+    let target: string | null = null;
+    for (const candidateRoot of candidateRoots) {
+      try {
+        const root = await realpath(candidateRoot);
+        const resolved = await realpath(path.resolve(root, ...segments));
+        if (resolved.startsWith(`${root}${path.sep}`)) {
+          target = resolved;
+          break;
+        }
+      } catch {
+        // Try next candidate root
+      }
+    }
+    if (!target) {
       return new Response("Not found", { status: 404 });
     }
 
@@ -70,27 +86,25 @@ export async function GET(
     }
 
     const bytes = await readFile(target);
-    if (transform?.success) {
-      const { w: width, q: quality } = transform.data;
-      const resized = sharp(bytes, { limitInputPixels: 40_000_000 }).resize({
-        width,
-        withoutEnlargement: true,
-      });
-      const accept = request.headers.get("accept") ?? "";
-      const format = accept.includes("image/avif") ? "avif" : "webp";
-      const optimized =
-        format === "avif"
-          ? await resized.avif({ quality }).toBuffer()
-          : await resized.webp({ quality }).toBuffer();
-      return new Response(optimized, {
-        headers: {
-          "Content-Type": `image/${format}`,
-          "Content-Length": String(optimized.byteLength),
-          "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
-          "Vary": "Accept",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
+    const canTransform = extension !== ".svg" && extension !== ".gif";
+    if (transform?.success && canTransform) {
+      try {
+        const { w: width, q: quality } = transform.data;
+        const optimized = await sharp(bytes, { limitInputPixels: 40_000_000 })
+          .resize({ width, withoutEnlargement: true })
+          .webp({ quality })
+          .toBuffer();
+        return new Response(optimized, {
+          headers: {
+            "Content-Type": "image/webp",
+            "Content-Length": String(optimized.byteLength),
+            "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      } catch {
+        // Fall back to serving original bytes if sharp fails in production
+      }
     }
 
     return new Response(bytes, {

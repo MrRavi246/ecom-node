@@ -227,6 +227,31 @@ export function HeroSlider() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      event.preventDefault();
+      setActiveIndex((prev) =>
+        event.key === "ArrowRight"
+          ? (prev + 1) % SLIDES.length
+          : (prev - 1 + SLIDES.length) % SLIDES.length,
+      );
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   return (
     <section className="hero-slider" id="hero-slider">
       <div id="slider-container">

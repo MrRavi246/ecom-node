@@ -21,7 +21,7 @@ export function ReviewSubmission({ productId, averageRating = 4.9, reviews, tota
   const [message, setMessage] = useState("");
   const [visibleReviews, setVisibleReviews] = useState(reviews);
   const [page, setPage] = useState(2);
-  const [hasMore, setHasMore] = useState(reviews.length < totalReviews);
+  const [hasMore, setHasMore] = useState(reviews.length > 0 && reviews.length < totalReviews);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -209,7 +209,7 @@ export function ReviewSubmission({ productId, averageRating = 4.9, reviews, tota
           <p className="storefront-empty-state">No reviews yet. Be the first to share yours.</p>
         )}
       </div>
-      {hasMore && (
+      {visibleReviews.length > 0 && hasMore && (
         <button
           type="button"
           className="btn-review-more"

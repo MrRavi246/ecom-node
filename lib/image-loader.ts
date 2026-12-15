@@ -30,6 +30,10 @@ export default function imageLoader({
   }
 
   const encodedPath = segments.map((segment) => encodeURIComponent(segment)).join("/");
+  if (segments[0] === "assets" || segments[0] === "PureEra-CookBook") {
+    return `/${encodedPath}`;
+  }
+
   const params = new URLSearchParams({
     w: String(width),
     q: String(quality ?? 75),

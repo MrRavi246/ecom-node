@@ -1,77 +1,79 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const RADIUS = 82;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
+let initialPreloadDone = false;
+
 export function Preloader() {
-  const pathname = usePathname();
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(() => !initialPreloadDone);
   const [fading, setFading] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [progress, setProgress] = useState(() => (initialPreloadDone ? 100 : 15));
+  const targetRef = useRef(initialPreloadDone ? 100 : 25);
 
   useEffect(() => {
+    if (initialPreloadDone) return;
+
     let cancelled = false;
     let fadeTimer: number | undefined;
     let hideTimer: number | undefined;
-    let fallbackTimer: number | undefined;
-
-    setVisible(true);
-    setFading(false);
-    setProgress(12);
 
     const finishLoading = () => {
       if (cancelled) return;
+      targetRef.current = 100;
       setProgress(100);
       fadeTimer = window.setTimeout(() => {
         if (!cancelled) setFading(true);
-      }, 180);
+      }, 120);
       hideTimer = window.setTimeout(() => {
-        if (!cancelled) setVisible(false);
-      }, 460);
+        if (!cancelled) {
+          initialPreloadDone = true;
+          setVisible(false);
+        }
+      }, 360);
     };
 
-    const images = Array.from(document.querySelectorAll("img")).filter(
-      (img) => !img.closest(".storefront-preloader"),
+    const tickTimer = window.setInterval(() => {
+      if (cancelled) return;
+      setProgress((prev) => {
+        const target = targetRef.current;
+        if (prev >= target) return prev;
+        const step = Math.max(2, Math.ceil((target - prev) / 4));
+        return Math.min(target, prev + step);
+      });
+    }, 35);
+
+    const eagerImages = Array.from(document.querySelectorAll("img")).filter(
+      (img) => !img.closest(".storefront-preloader") && img.loading !== "lazy",
     );
 
-    const total = images.length;
-    if (total === 0 && document.readyState === "complete") {
-      finishLoading();
-      return () => {
-        cancelled = true;
-        window.clearTimeout(fadeTimer);
-        window.clearTimeout(hideTimer);
-      };
-    }
-
+    const total = eagerImages.length;
     let loaded = 0;
-    const updateProgress = () => {
+
+    const updateTarget = () => {
       if (cancelled) return;
       if (total === 0) {
-        const pct = document.readyState === "complete" ? 100 : 65;
-        setProgress((prev) => Math.max(prev, pct));
+        targetRef.current = document.readyState === "complete" ? 100 : 80;
         if (document.readyState === "complete") finishLoading();
         return;
       }
       const ratio = loaded / total;
-      const pct = Math.min(100, Math.max(15, Math.round(15 + ratio * 85)));
-      setProgress((prev) => Math.max(prev, pct));
-      if (loaded >= total && document.readyState === "complete") {
+      targetRef.current = Math.min(98, Math.max(30, Math.round(30 + ratio * 68)));
+      if (loaded >= total && document.readyState !== "loading") {
         finishLoading();
       }
     };
 
     const onAssetDone = () => {
       loaded += 1;
-      updateProgress();
+      updateTarget();
     };
 
     const pendingImages: HTMLImageElement[] = [];
-    for (const img of images) {
+    for (const img of eagerImages) {
       if (img.complete) {
         loaded += 1;
       } else {
@@ -81,13 +83,13 @@ export function Preloader() {
       }
     }
 
-    updateProgress();
+    updateTarget();
 
     const onWindowLoad = () => {
       if (loaded >= total) {
         finishLoading();
       } else {
-        updateProgress();
+        updateTarget();
       }
     };
 
@@ -95,10 +97,11 @@ export function Preloader() {
       window.addEventListener("load", onWindowLoad, { once: true });
     }
 
-    fallbackTimer = window.setTimeout(finishLoading, 2400);
+    const fallbackTimer = window.setTimeout(finishLoading, 900);
 
     return () => {
       cancelled = true;
+      window.clearInterval(tickTimer);
       window.removeEventListener("load", onWindowLoad);
       for (const img of pendingImages) {
         img.removeEventListener("load", onAssetDone);
@@ -108,7 +111,7 @@ export function Preloader() {
       window.clearTimeout(hideTimer);
       window.clearTimeout(fallbackTimer);
     };
-  }, [pathname]);
+  }, []);
 
   if (!visible) return null;
 

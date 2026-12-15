@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import imageLoader from "./image-loader";
 
 describe("storefront image loader", () => {
-  it("serves static assets through the local optimizer", () => {
+  it("serves static assets directly from public assets", () => {
     expect(
       imageLoader({
         src: "/assets/images/hero%20img/1.webp",
         width: 640,
         quality: 75,
       }),
-    ).toBe("/media/assets/images/hero%20img/1.webp?w=640&q=75");
+    ).toBe("/assets/images/hero%20img/1.webp");
   });
 
   it("maps existing Pure Era image URLs to local assets", () => {
@@ -19,7 +19,7 @@ describe("storefront image loader", () => {
         width: 560,
         quality: 80,
       }),
-    ).toBe("/media/assets/images/product.webp?w=560&q=80");
+    ).toBe("/assets/images/product.webp");
   });
 
   it("preserves upload paths under the media root", () => {
