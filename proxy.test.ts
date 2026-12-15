@@ -51,14 +51,14 @@ describe("request proxy security policies", () => {
     },
   );
 
-  it("uses a nonce only on private routes and omits unsafe-eval", () => {
+  it("sets strict security CSP directives without strict-dynamic or unsafe-eval", () => {
     const publicResponse = proxy(new NextRequest("https://store.example/shop"));
     const privateResponse = proxy(new NextRequest("https://store.example/checkout"));
     const publicPolicy = publicResponse.headers.get("content-security-policy") ?? "";
     const privatePolicy = privateResponse.headers.get("content-security-policy") ?? "";
 
-    expect(publicPolicy).not.toContain("nonce-");
-    expect(privatePolicy).toContain("nonce-");
+    expect(publicPolicy).not.toContain("strict-dynamic");
+    expect(privatePolicy).not.toContain("strict-dynamic");
     expect(publicPolicy).not.toContain("unsafe-eval");
     expect(privatePolicy).not.toContain("unsafe-eval");
     for (const directive of [
@@ -69,6 +69,7 @@ describe("request proxy security policies", () => {
       "https://accounts.google.com",
     ]) {
       expect(publicPolicy).toContain(directive);
+      expect(privatePolicy).toContain(directive);
     }
   });
 });
