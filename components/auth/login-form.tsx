@@ -7,9 +7,10 @@ import { useState, type FormEvent } from "react";
 interface LoginFormProps {
   redirectTo: string;
   googleEnabled: boolean;
+  appleEnabled: boolean;
 }
 
-export function LoginForm({ redirectTo, googleEnabled }: LoginFormProps) {
+export function LoginForm({ redirectTo, googleEnabled, appleEnabled }: LoginFormProps) {
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -53,6 +54,21 @@ export function LoginForm({ redirectTo, googleEnabled }: LoginFormProps) {
     }
   }
 
+  async function continueWithApple() {
+    if (!appleEnabled) {
+      setError("Apple sign-in is not configured in this environment. Please sign in with email.");
+      return;
+    }
+    setIsBusy(true);
+    setError("");
+    try {
+      await signIn("apple", { redirectTo });
+    } catch {
+      setError("Apple sign-in could not be started.");
+      setIsBusy(false);
+    }
+  }
+
   return (
     <>
       <div className="auth-social-row">
@@ -86,9 +102,7 @@ export function LoginForm({ redirectTo, googleEnabled }: LoginFormProps) {
         <button
           type="button"
           className="btn-social-auth btn-apple"
-          onClick={() =>
-            setError("Apple sign-in is coming soon. Please continue with Google or Email.")
-          }
+          onClick={continueWithApple}
           disabled={isBusy}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

@@ -84,15 +84,58 @@ export function CartClient({
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
 
-  async function mutateCart(body: unknown) {
-    setBusy(true);
+  async function mutateCart(body: {
+    action: string;
+    productId?: number;
+    variantId?: number | null;
+    quantity?: number;
+  }) {
+    const previous = summary;
     setError(null);
+
+    if (body.action === "update" && typeof body.productId === "number" && typeof body.quantity === "number") {
+      const nextQty = Math.max(1, Math.min(99, body.quantity));
+      setSummary((current) => {
+        const items = current.items.map((item) => {
+          if (item.productId !== body.productId || item.variantId !== (body.variantId ?? null)) {
+            return item;
+          }
+          const lineTotalPaise = item.unitPricePaise * nextQty;
+          return { ...item, quantity: nextQty, lineTotalPaise };
+        });
+        const subtotalPaise = items.reduce((sum, item) => sum + item.lineTotalPaise, 0);
+        const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
+        const shippingPaise = subtotalPaise > 0 && subtotalPaise < 24_900 ? current.shippingPaise : 0;
+        const totalPaise = Math.max(
+          0,
+          subtotalPaise + shippingPaise - current.couponDiscountPaise - current.loyaltyDiscountPaise,
+        );
+        return { ...current, items, subtotalPaise, shippingPaise, totalPaise, quantity };
+      });
+    } else if (body.action === "remove" && typeof body.productId === "number") {
+      setSummary((current) => {
+        const items = current.items.filter(
+          (item) => !(item.productId === body.productId && item.variantId === (body.variantId ?? null)),
+        );
+        const subtotalPaise = items.reduce((sum, item) => sum + item.lineTotalPaise, 0);
+        const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
+        const totalPaise = Math.max(
+          0,
+          subtotalPaise + (items.length ? current.shippingPaise : 0) - current.couponDiscountPaise - current.loyaltyDiscountPaise,
+        );
+        return { ...current, items, subtotalPaise, totalPaise, quantity };
+      });
+    } else {
+      setBusy(true);
+    }
+
     try {
       const result = await requestJson("/api/cart", "POST", body);
       setSummary(result);
       setCouponCode(result.couponCode ?? "");
       setPoints(String(result.loyaltyPoints || ""));
     } catch (requestError) {
+      setSummary(previous);
       setError(requestError instanceof Error ? requestError.message : "The cart could not be updated");
     } finally {
       setBusy(false);

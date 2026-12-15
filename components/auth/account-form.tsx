@@ -12,6 +12,7 @@ interface AccountFormProps {
   token?: string;
   redirectTo?: string;
   googleEnabled?: boolean;
+  appleEnabled?: boolean;
 }
 
 interface ApiResponse {
@@ -33,6 +34,7 @@ export function AccountForm({
   token = "",
   redirectTo = "/profile",
   googleEnabled = false,
+  appleEnabled = false,
 }: AccountFormProps) {
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
@@ -138,6 +140,24 @@ export function AccountForm({
     }
   }
 
+  async function continueWithApple() {
+    if (!appleEnabled) {
+      setIsError(true);
+      setMessage("Apple sign-up is not configured in this environment. Please register with email.");
+      return;
+    }
+    setIsBusy(true);
+    setMessage("");
+    setIsError(false);
+    try {
+      await signIn("apple", { redirectTo });
+    } catch {
+      setIsError(true);
+      setMessage("Apple sign-up could not be started.");
+      setIsBusy(false);
+    }
+  }
+
   const strengthScore =
     (passwordValue.length >= 8 ? 1 : 0) +
     (/[A-Z]/.test(passwordValue) && /[a-z]/.test(passwordValue) ? 1 : 0) +
@@ -189,10 +209,7 @@ export function AccountForm({
             <button
               type="button"
               className="btn-social-auth btn-apple"
-              onClick={() => {
-                setIsError(true);
-                setMessage("Apple sign-up is coming soon. Please continue with Google or Email.");
-              }}
+              onClick={continueWithApple}
               disabled={isBusy}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

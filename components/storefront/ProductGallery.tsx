@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ProductDetails } from "@/lib/storefront";
 import { storefrontImagePath } from "@/lib/storefront-images";
 
@@ -60,6 +60,15 @@ export function ProductGallery({ product }: { product: ProductDetails }) {
   const [qty, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
+
+  useEffect(() => {
+    const resetPending = () => {
+      setAdding(false);
+      setBuyingNow(false);
+    };
+    window.addEventListener("pageshow", resetPending);
+    return () => window.removeEventListener("pageshow", resetPending);
+  }, []);
   const [cartError, setCartError] = useState<string | null>(null);
   const [savingWishlist, setSavingWishlist] = useState(false);
   const [wishlistMessage, setWishlistMessage] = useState<string | null>(null);
@@ -105,6 +114,7 @@ export function ProductGallery({ product }: { product: ProductDetails }) {
       router.push(goToCheckout ? "/checkout" : "/cart");
     } catch (error) {
       setCartError(error instanceof Error ? error.message : "This product could not be added");
+    } finally {
       setAdding(false);
       setBuyingNow(false);
     }

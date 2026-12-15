@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import Apple from "next-auth/providers/apple";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import NextAuth, { type NextAuthConfig } from "next-auth";
@@ -20,11 +21,12 @@ const adminCredentials = z.object({
   password: z.string().min(1).max(256),
 });
 
-async function findOrCreateGoogleCustomer(input: {
+async function findOrCreateOAuthCustomer(input: {
+  provider: "google" | "apple";
   email: string;
   name: string | null;
   image: string | null;
-  googleId: string;
+  providerAccountId: string;
 }) {
   const email = input.email.trim().toLowerCase();
   const existing = await prisma.users.findUnique({
@@ -33,14 +35,14 @@ async function findOrCreateGoogleCustomer(input: {
   });
 
   if (existing) {
-    if (existing.google_id && existing.google_id !== input.googleId) {
+    if (input.provider === "google" && existing.google_id && existing.google_id !== input.providerAccountId) {
       throw new Error("Google account is already linked to another identity");
     }
     return prisma.users.update({
       where: { id: existing.id },
       data: {
-        google_id: input.googleId,
-        auth_provider: "google",
+        ...(input.provider === "google" ? { google_id: input.providerAccountId } : {}),
+        auth_provider: input.provider,
         email_verified: true,
         ...(input.image ? { avatar: input.image.slice(0, 255) } : {}),
       },
@@ -48,8 +50,10 @@ async function findOrCreateGoogleCustomer(input: {
     });
   }
 
-  const nameParts = (input.name ?? "Google User").trim().split(/\s+/);
-  const firstName = nameParts.shift() || "Google";
+  const nameParts = (input.name ?? (input.provider === "apple" ? "Apple User" : "Google User"))
+    .trim()
+    .split(/\s+/);
+  const firstName = nameParts.shift() || (input.provider === "apple" ? "Apple" : "Google");
   const lastName = nameParts.join(" ");
   const unusablePassword = randomBytes(32).toString("base64url");
   const password = await hashPassword(unusablePassword);
@@ -61,8 +65,8 @@ async function findOrCreateGoogleCustomer(input: {
       email,
       phone: "",
       password,
-      google_id: input.googleId,
-      auth_provider: "google",
+      ...(input.provider === "google" ? { google_id: input.providerAccountId } : {}),
+      auth_provider: input.provider,
       email_verified: true,
       ...(input.image ? { avatar: input.image.slice(0, 255) } : {}),
     },
@@ -161,6 +165,15 @@ if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
   );
 }
 
+if (env.APPLE_ID && env.APPLE_SECRET) {
+  providers.push(
+    Apple({
+      clientId: env.APPLE_ID,
+      clientSecret: env.APPLE_SECRET,
+    }),
+  );
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   trustHost: env.NODE_ENV === "development" || env.TRUST_PROXY === "true",
@@ -178,18 +191,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/login", error: "/login" },
   callbacks: {
     async signIn({ user, account, profile }) {
-      if (account?.provider !== "google") {
-        return true;
+      if (account?.provider === "google") {
+        return Boolean(user.email && profile?.email_verified === true);
       }
-      return Boolean(user.email && profile?.email_verified === true);
+      if (account?.provider === "apple") {
+        return Boolean(user.email);
+      }
+      return true;
     },
     async jwt({ token, user, account }) {
-      if (account?.provider === "google" && user?.email && account.providerAccountId) {
-        const customer = await findOrCreateGoogleCustomer({
+      if (
+        (account?.provider === "google" || account?.provider === "apple") &&
+        user?.email &&
+        account.providerAccountId
+      ) {
+        const customer = await findOrCreateOAuthCustomer({
+          provider: account.provider,
           email: user.email,
           name: user.name ?? null,
           image: user.image ?? null,
-          googleId: account.providerAccountId,
+          providerAccountId: account.providerAccountId,
         });
         token.sub = String(customer.id);
         token.accountType = "customer";

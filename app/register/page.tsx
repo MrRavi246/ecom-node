@@ -29,6 +29,7 @@ export default async function RegisterPage({
         mode="register"
         redirectTo={next}
         googleEnabled={Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)}
+        appleEnabled={Boolean(env.APPLE_ID && env.APPLE_SECRET)}
       />
     </AuthShell>
   );
