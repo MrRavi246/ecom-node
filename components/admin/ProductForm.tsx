@@ -35,6 +35,10 @@ export interface ProductFormInitialData {
 }
 
 const CATEGORIES = [
+  "Cooking Ingredients",
+  "Premium Herbs",
+  "Signature Seasonings",
+  "Culinary Spices",
   "Spices & Herbs",
   "Spices",
   "Seasonings",
@@ -73,6 +77,10 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
   );
 
   const [saving, setSaving] = useState(false);
+  const categoryOptions =
+    initial?.category && !CATEGORIES.includes(initial.category)
+      ? [initial.category, ...CATEGORIES]
+      : CATEGORIES;
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -158,9 +166,14 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { success?: boolean; message?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        message?: string;
+        issues?: Array<{ path?: (string | number)[]; message?: string }>;
+      };
       if (!res.ok || !data.success) {
-        setError(data.message ?? "Failed to save product.");
+        const detail = data.issues?.[0]?.message ? ` (${data.issues[0].message})` : "";
+        setError((data.message ?? "Failed to save product.") + detail);
         return;
       }
 
@@ -205,7 +218,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
         <div className="form-group">
           <label>Category *</label>
           <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {CATEGORIES.map((cat) => (
+            {categoryOptions.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
@@ -256,7 +269,6 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
             }
           >
             <option value="In_Stock">In Stock</option>
-            <option value="Low_Stock">Low Stock</option>
             <option value="Out_of_Stock">Out of Stock</option>
           </select>
         </div>
@@ -385,16 +397,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
         </div>
 
         {variants.map((variant, idx) => (
-          <div
-            key={idx}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr 1fr 1.5fr auto",
-              gap: "10px",
-              marginBottom: "10px",
-              alignItems: "center",
-            }}
-          >
+          <div key={idx} className="variant-grid-row">
             <input
               type="text"
               placeholder="Size (e.g. 100g)"

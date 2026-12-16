@@ -75,30 +75,38 @@ export async function PUT(
   const computedUnitSizes =
     variants.length > 0 ? variants.map((v) => v.unit_size).join(", ") : productData.unit_sizes;
 
-  await prisma.$transaction(async (tx) => {
-    await tx.products.update({
-      where: { id: productId },
-      data: {
-        ...productData,
-        unit_sizes: computedUnitSizes,
-        updated_at: new Date(),
-      },
-    });
-
-    await tx.product_variants.deleteMany({ where: { product_id: productId } });
-    if (variants.length > 0) {
-      await tx.product_variants.createMany({
-        data: variants.map((v) => ({
-          product_id: productId,
-          unit_size: v.unit_size,
-          price: v.price,
-          original_price: v.original_price,
-          image_url: v.image_url,
-          images: v.images || null,
-        })),
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.products.update({
+        where: { id: productId },
+        data: {
+          ...productData,
+          unit_sizes: computedUnitSizes,
+          updated_at: new Date(),
+        },
       });
-    }
-  });
+
+      await tx.product_variants.deleteMany({ where: { product_id: productId } });
+      if (variants.length > 0) {
+        await tx.product_variants.createMany({
+          data: variants.map((v) => ({
+            product_id: productId,
+            unit_size: v.unit_size,
+            price: v.price,
+            original_price: v.original_price,
+            image_url: v.image_url,
+            images: v.images || null,
+          })),
+        });
+      }
+    });
+  } catch (err) {
+    console.error("Failed to update product:", err);
+    return NextResponse.json(
+      { success: false, message: "Failed to update product in database." },
+      { status: 500 },
+    );
+  }
 
   return NextResponse.json({ success: true, id: productId });
 }
@@ -125,6 +133,24 @@ export async function DELETE(
     return NextResponse.json({ success: false, message: "Invalid product ID" }, { status: 400 });
   }
 
-  await prisma.products.delete({ where: { id: productId } });
-  return NextResponse.json({ success: true });
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.wishlist.deleteMany({ where: { product_id: productId } });
+      await tx.orders.updateMany({
+        where: { free_jar_product_id: productId },
+        data: { free_jar_product_id: null },
+      });
+      await tx.reviews.deleteMany({ where: { product_id: productId } });
+      await tx.coupon_products.deleteMany({ where: { product_id: productId } });
+      await tx.coupon_excluded_products.deleteMany({ where: { product_id: productId } });
+      await tx.products.delete({ where: { id: productId } });
+    });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error("Failed to delete product:", err);
+    return NextResponse.json(
+      { success: false, message: "Failed to delete product." },
+      { status: 500 },
+    );
+  }
 }

@@ -20,7 +20,7 @@ export default async function CrmDashboardPage() {
         </div>
       </header>
 
-      <div className="admin-container" style={{ display: "grid", gap: "20px" }}>
+      <div className="admin-container">
         {!stats.tablesReady && (
           <div
             className="admin-panel-card"
@@ -37,7 +37,7 @@ export default async function CrmDashboardPage() {
           </div>
         )}
 
-        <div className="admin-stats-grid" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+        <div className="admin-stats-grid">
           <div className="astat-card">
             <div className="astat-info">
               <span className="astat-num">{stats.totalLeads}</span>

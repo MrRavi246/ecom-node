@@ -20,10 +20,25 @@ export function LoginForm({ redirectTo, googleEnabled, appleEnabled }: LoginForm
     setIsBusy(true);
     setError("");
     const form = new FormData(event.currentTarget);
+    const identifier = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
     try {
+      if (process.env.NODE_ENV === "development" && !identifier.includes("@")) {
+        const adminResult = await signIn("admin-credentials", {
+          username: identifier,
+          password,
+          redirectTo: "/admin",
+          redirect: false,
+        });
+        if (adminResult?.ok && adminResult.url) {
+          window.location.assign(adminResult.url);
+          return;
+        }
+      }
+
       const result = await signIn("customer-credentials", {
-        email: String(form.get("email") ?? ""),
-        password: String(form.get("password") ?? ""),
+        email: identifier,
+        password,
         redirectTo,
         redirect: false,
       });

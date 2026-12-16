@@ -24,8 +24,8 @@ export default async function AdminEmailManagerPage() {
         </div>
       </header>
 
-      <div className="admin-container" style={{ display: "grid", gap: "20px" }}>
-        <div className="admin-stats-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+      <div className="admin-container">
+        <div className="admin-stats-grid">
           <div className="astat-card">
             <div className="astat-info">
               <span className="astat-num">{pendingCount}</span>

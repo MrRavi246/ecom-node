@@ -54,7 +54,7 @@ export default async function AdminDashboardPage() {
       </header>
 
       <div className="admin-container">
-        <div className="admin-stats-grid" style={{ gridTemplateColumns: "repeat(5, 1fr)" }}>
+        <div className="admin-stats-grid">
           <div className="astat-card">
             <div className="astat-icon" style={{ background: "#F0FDF4", color: "#00703C" }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
