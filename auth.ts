@@ -176,7 +176,8 @@ if (env.APPLE_ID && env.APPLE_SECRET) {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
-  trustHost: env.NODE_ENV === "development" || env.TRUST_PROXY === "true",
+  secret: env.AUTH_SECRET,
+  trustHost: true,
   session: { strategy: "jwt", maxAge: 7 * 24 * 60 * 60 },
   useSecureCookies: env.NODE_ENV === "production",
   cookies: {
