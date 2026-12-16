@@ -12,6 +12,14 @@ import { prisma } from "./lib/prisma";
 import { sessionCookieOptions } from "./lib/session-cookie";
 
 const env = loadEnv();
+if (process.env.NODE_ENV === "production") {
+  if (process.env.AUTH_URL?.startsWith("http://")) {
+    process.env.AUTH_URL = process.env.AUTH_URL.replace(/^http:\/\//i, "https://");
+  }
+  if (process.env.NEXTAUTH_URL?.startsWith("http://")) {
+    process.env.NEXTAUTH_URL = process.env.NEXTAUTH_URL.replace(/^http:\/\//i, "https://");
+  }
+}
 const customerCredentials = z.object({
   email: z.string().email().max(150),
   password: z.string().min(1).max(256),
