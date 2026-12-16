@@ -1,3 +1,4 @@
+import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
 
 function emptyStringToUndefined(value: unknown): unknown {
@@ -49,8 +50,12 @@ const serverEnvSchema = z
     GOOGLE_CLIENT_ID: optionalString,
     GOOGLE_CLIENT_SECRET: optionalString,
     GOOGLE_REDIRECT_URI: optionalUrl,
+    AUTH_GOOGLE_ID: optionalString,
+    AUTH_GOOGLE_SECRET: optionalString,
     APPLE_ID: optionalString,
     APPLE_SECRET: optionalString,
+    AUTH_APPLE_ID: optionalString,
+    AUTH_APPLE_SECRET: optionalString,
     RAZORPAY_KEY_ID: optionalString,
     RAZORPAY_KEY_SECRET: optionalString,
     RAZORPAY_WEBHOOK_SECRET: optionalString,
@@ -98,7 +103,14 @@ const BUILD_PHASE_PLACEHOLDER_ENV: ServerEnv = {
   MAIL_QUEUE_SECRET: "build-phase-placeholder-secret-32-chars",
 };
 
+let envFilesLoaded = false;
+
 export function loadEnv(): ServerEnv {
+  if (!envFilesLoaded && process.env.NEXT_PHASE !== "phase-production-build") {
+    envFilesLoaded = true;
+    loadDotenv({ path: [".env.local", ".env"], quiet: true });
+  }
+
   const result = serverEnvSchema.safeParse(process.env);
 
   if (!result.success) {
@@ -109,5 +121,11 @@ export function loadEnv(): ServerEnv {
     throw new Error(`Invalid server environment configuration. Check: ${names.join(", ")}`);
   }
 
-  return result.data;
+  return {
+    ...result.data,
+    GOOGLE_CLIENT_ID: result.data.GOOGLE_CLIENT_ID ?? result.data.AUTH_GOOGLE_ID,
+    GOOGLE_CLIENT_SECRET: result.data.GOOGLE_CLIENT_SECRET ?? result.data.AUTH_GOOGLE_SECRET,
+    APPLE_ID: result.data.APPLE_ID ?? result.data.AUTH_APPLE_ID,
+    APPLE_SECRET: result.data.APPLE_SECRET ?? result.data.AUTH_APPLE_SECRET,
+  };
 }
