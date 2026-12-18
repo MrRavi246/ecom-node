@@ -63,10 +63,19 @@ async function cartResponse(cart: CartItemInput[]): Promise<NextResponse> {
       ? Number(session.user.id)
       : null;
   const adjustments = await readCheckoutAdjustments();
-  const summary =
-    userId && Number.isSafeInteger(userId) && userId > 0
-      ? await buildCheckoutQuote(prisma, cart, adjustments, userId, "ONLINE")
-      : await getQuotePricing(prisma, cart);
+  let summary: CheckoutQuote | CartPricing;
+  if (cart.length > 0 && userId && Number.isSafeInteger(userId) && userId > 0) {
+    try {
+      summary = await buildCheckoutQuote(prisma, cart, adjustments, userId, "ONLINE");
+    } catch (quoteError) {
+      if (!(quoteError instanceof Error) || quoteError.message !== "Your cart is empty") {
+        throw quoteError;
+      }
+      summary = await getQuotePricing(prisma, []);
+    }
+  } else {
+    summary = await getQuotePricing(prisma, cart);
+  }
   const checkoutQuote = isCheckoutQuote(summary) ? summary : null;
   const items = summary.items;
   const subtotalPaise = summary.subtotalPaise;

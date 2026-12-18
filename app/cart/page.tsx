@@ -56,29 +56,35 @@ async function CartContent() {
 
   try {
     [cart, adjustments] = await Promise.all([readCartState(), readCheckoutAdjustments()]);
-    if (userId && Number.isSafeInteger(userId) && userId > 0) {
-      const quote = await buildCheckoutQuote(
-        prisma,
-        cart,
-        adjustments,
-        userId,
-        "ONLINE",
-      );
-      summary = {
-        items: quote.items.map(serializePricedLine),
-        subtotalPaise: quote.subtotalPaise,
-        shippingPaise: quote.shippingPaise,
-        couponDiscountPaise: quote.couponDiscountPaise,
-        couponCode: quote.couponCode ?? adjustments.couponCode,
-        couponError: quote.couponError,
-        loyaltyDiscountPaise: quote.loyaltyDiscountPaise,
-        loyaltyPoints: quote.loyaltyPoints,
-        loyaltyBalance: quote.loyaltyBalance,
-        loyaltyError: quote.loyaltyError,
-        totalPaise: quote.totalPaise,
-        quantity: quote.items.reduce((total, item) => total + item.quantity, 0),
-      };
-    } else {
+    if (cart.length > 0 && userId && Number.isSafeInteger(userId) && userId > 0) {
+      try {
+        const quote = await buildCheckoutQuote(
+          prisma,
+          cart,
+          adjustments,
+          userId,
+          "ONLINE",
+        );
+        summary = {
+          items: quote.items.map(serializePricedLine),
+          subtotalPaise: quote.subtotalPaise,
+          shippingPaise: quote.shippingPaise,
+          couponDiscountPaise: quote.couponDiscountPaise,
+          couponCode: quote.couponCode ?? adjustments.couponCode,
+          couponError: quote.couponError,
+          loyaltyDiscountPaise: quote.loyaltyDiscountPaise,
+          loyaltyPoints: quote.loyaltyPoints,
+          loyaltyBalance: quote.loyaltyBalance,
+          loyaltyError: quote.loyaltyError,
+          totalPaise: quote.totalPaise,
+          quantity: quote.items.reduce((total, item) => total + item.quantity, 0),
+        };
+      } catch (quoteError) {
+        if (!(quoteError instanceof Error) || quoteError.message !== "Your cart is empty") {
+          throw quoteError;
+        }
+      }
+    } else if (cart.length > 0) {
       const quote = await getQuotePricing(prisma, cart);
       summary = {
         ...summary,
@@ -92,6 +98,8 @@ async function CartContent() {
         quantity: quote.items.reduce((total, item) => total + item.quantity, 0),
         couponCode: adjustments.couponCode,
       };
+    } else {
+      summary.couponCode = adjustments.couponCode;
     }
   } catch (error) {
     if (!(error instanceof CartCookieError)) throw error;
