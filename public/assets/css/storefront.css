@@ -1,3 +1,8 @@
+:root {
+  --font-heading: 'Veneer', 'Sonder', var(--font-oswald, 'Oswald'), 'Montserrat', 'Mazzard Soft M Extra Bold', var(--font-nunito, 'Nunito'), var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif;
+  --font-body: var(--font-jakarta, 'Plus Jakarta Sans'), var(--font-inter, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
 .storefront-preloader {
   position: fixed;
   inset: 0;
@@ -4352,6 +4357,11 @@
 /* ==========================================================================
    Circular Percentage Preloader
    ========================================================================== */
+:root {
+  --font-heading: 'Veneer', 'Sonder', var(--font-oswald, 'Oswald'), 'Montserrat', 'Mazzard Soft M Extra Bold', var(--font-nunito, 'Nunito'), var(--font-jakarta, 'Plus Jakarta Sans'), sans-serif;
+  --font-body: var(--font-jakarta, 'Plus Jakarta Sans'), var(--font-inter, 'Inter'), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
 .storefront-preloader {
   position: fixed;
   inset: 0;
@@ -4844,5 +4854,27 @@ body.pureera-loaded {
     text-align: center;
     gap: 20px;
     padding: 22px 18px;
+  }
+}
+
+/* Performance: skip offscreen layout/paint for below-the-fold sections */
+.customer-reels-section,
+.trending-collections-section,
+.flavor-showcase-wrapper,
+.home-cookbook-section,
+.brand-features-section,
+.site-footer-wrapper {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -27,7 +27,7 @@ export default async function AdminLoyaltyPage() {
         </div>
       </header>
 
-      <div className="admin-container" style={{ display: "grid", gap: "20px" }}>
+      <div className="admin-container">
         <LoyaltySettingsForm
           initialSettings={settings.map((s) => ({
             key: s.setting_key,

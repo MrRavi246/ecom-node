@@ -244,7 +244,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="admin-panel-card" style={{ padding: "28px" }}>
+    <form onSubmit={handleSubmit} className="admin-panel-card">
       {error && (
         <div
           style={{

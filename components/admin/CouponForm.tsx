@@ -86,7 +86,7 @@ export function CouponForm({ initial }: { initial?: CouponFormInitial }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="admin-panel-card" style={{ padding: "28px" }}>
+    <form onSubmit={handleSubmit} className="admin-panel-card">
       {error && (
         <div
           style={{

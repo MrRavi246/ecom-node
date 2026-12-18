@@ -6,9 +6,7 @@ import { SiteHeader } from "./SiteHeader";
 export function SiteFrame({ children }: { children: ReactNode }) {
   return (
     <>
-      <Suspense fallback={null}>
-        <Preloader />
-      </Suspense>
+      <Preloader />
       <Suspense fallback={<header className="site-header" />}>
         <SiteHeader />
       </Suspense>

@@ -27,6 +27,12 @@ export const metadata: Metadata = {
     type: "website",
     images: ["/assets/images/hero%20img/1.webp"],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pure Era | Pure & Natural Seasonings, Herbs & Spices",
+    description,
+    images: ["/assets/images/hero%20img/1.webp"],
+  },
 };
 
 const website = {

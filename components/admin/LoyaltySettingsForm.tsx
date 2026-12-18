@@ -37,8 +37,8 @@ export function LoyaltySettingsForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="admin-panel-card" style={{ padding: "20px" }}>
-      <h3 style={{ marginTop: 0 }}>Program Settings</h3>
+    <form onSubmit={handleSubmit} className="admin-panel-card">
+      <h3 style={{ marginTop: 0, marginBottom: "14px" }}>Program Settings</h3>
       {msg && (
         <div
           style={{
@@ -53,7 +53,7 @@ export function LoyaltySettingsForm({
           {msg}
         </div>
       )}
-      <div className="admin-form-grid">
+      <div className="admin-form-grid is-compact">
         {Object.entries(values).map(([key, val]) => (
           <div className="form-group" key={key}>
             <label>{key}</label>

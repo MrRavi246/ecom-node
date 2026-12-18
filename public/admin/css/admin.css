@@ -1095,6 +1095,10 @@ a.btn-sm-action:focus-visible {
     margin-bottom: 18px;
 }
 
+.admin-panel-card:last-child {
+    margin-bottom: 0;
+}
+
 .ap-card-header {
     display: flex;
     justify-content: space-between;
@@ -1280,6 +1284,15 @@ a.btn-sm-action:focus-visible {
     gap: 14px;
 }
 
+.admin-form-grid.is-compact {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.admin-form-grid .form-group {
+    margin-bottom: 0;
+}
+
 .topbar-actions {
     display: flex;
     align-items: center;
@@ -1289,7 +1302,11 @@ a.btn-sm-action:focus-visible {
 
 .admin-panel-card .form-group,
 .admin-form .form-group {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+}
+
+.admin-form-grid .form-group {
+    margin-bottom: 0;
 }
 
 .admin-panel-card label,
@@ -1325,11 +1342,11 @@ a.btn-sm-action:focus-visible {
 .admin-form select,
 .admin-form textarea {
     width: 100%;
-    padding: 11px 14px;
-    border-radius: 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
     border: 1px solid var(--border-color);
     font-family: var(--font-body);
-    font-size: 14px;
+    font-size: 13.5px;
     color: var(--text-dark);
     outline: none;
     background-color: #FFFFFF;

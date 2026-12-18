@@ -44,25 +44,29 @@ export function Preloader() {
         const step = Math.max(2, Math.ceil((target - prev) / 4));
         return Math.min(target, prev + step);
       });
-    }, 35);
+    }, 45);
 
-    const eagerImages = Array.from(document.querySelectorAll("img")).filter(
+    const stylesheets = Array.from(
+      document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
+    );
+    const images = Array.from(document.querySelectorAll("img")).filter(
       (img) => !img.closest(".storefront-preloader") && img.loading !== "lazy",
     );
+    const videos = Array.from(document.querySelectorAll("video")).filter(
+      (vid) => Boolean(vid.currentSrc || vid.getAttribute("src")),
+    );
+    const hasFontsApi = typeof document.fonts !== "undefined" && Boolean(document.fonts?.ready);
 
-    const total = eagerImages.length;
+    // Total tracked units: CSS stylesheets + fonts + images + videos + document ready
+    const total =
+      stylesheets.length + images.length + videos.length + (hasFontsApi ? 1 : 0) + 1;
     let loaded = 0;
 
     const updateTarget = () => {
       if (cancelled) return;
-      if (total === 0) {
-        targetRef.current = document.readyState === "complete" ? 100 : 80;
-        if (document.readyState === "complete") finishLoading();
-        return;
-      }
-      const ratio = loaded / total;
-      targetRef.current = Math.min(98, Math.max(30, Math.round(30 + ratio * 68)));
-      if (loaded >= total && document.readyState !== "loading") {
+      const ratio = total > 0 ? Math.min(1, loaded / total) : 1;
+      targetRef.current = Math.min(99, Math.max(15, Math.round(15 + ratio * 84)));
+      if (loaded >= total && document.readyState === "complete") {
         finishLoading();
       }
     };
@@ -72,8 +76,19 @@ export function Preloader() {
       updateTarget();
     };
 
+    const pendingLinks: HTMLLinkElement[] = [];
+    for (const link of stylesheets) {
+      if (link.sheet) {
+        loaded += 1;
+      } else {
+        pendingLinks.push(link);
+        link.addEventListener("load", onAssetDone, { once: true });
+        link.addEventListener("error", onAssetDone, { once: true });
+      }
+    }
+
     const pendingImages: HTMLImageElement[] = [];
-    for (const img of eagerImages) {
+    for (const img of images) {
       if (img.complete) {
         loaded += 1;
       } else {
@@ -83,29 +98,54 @@ export function Preloader() {
       }
     }
 
-    updateTarget();
-
-    const onWindowLoad = () => {
-      if (loaded >= total) {
-        finishLoading();
+    const pendingVideos: HTMLVideoElement[] = [];
+    for (const vid of videos) {
+      if (vid.readyState >= 2) {
+        loaded += 1;
       } else {
-        updateTarget();
+        pendingVideos.push(vid);
+        vid.addEventListener("loadeddata", onAssetDone, { once: true });
+        vid.addEventListener("error", onAssetDone, { once: true });
       }
-    };
-
-    if (document.readyState !== "complete") {
-      window.addEventListener("load", onWindowLoad, { once: true });
     }
 
-    const fallbackTimer = window.setTimeout(finishLoading, 900);
+    if (hasFontsApi) {
+      void document.fonts.ready.then(onAssetDone, onAssetDone);
+    }
+
+    let docCounted = false;
+    const markDocReady = () => {
+      if (docCounted) return;
+      docCounted = true;
+      loaded += 1;
+      updateTarget();
+    };
+
+    if (document.readyState === "complete") {
+      markDocReady();
+    } else {
+      window.addEventListener("load", markDocReady, { once: true });
+    }
+
+    updateTarget();
+
+    const fallbackTimer = window.setTimeout(finishLoading, 3500);
 
     return () => {
       cancelled = true;
       window.clearInterval(tickTimer);
-      window.removeEventListener("load", onWindowLoad);
+      window.removeEventListener("load", markDocReady);
+      for (const link of pendingLinks) {
+        link.removeEventListener("load", onAssetDone);
+        link.removeEventListener("error", onAssetDone);
+      }
       for (const img of pendingImages) {
         img.removeEventListener("load", onAssetDone);
         img.removeEventListener("error", onAssetDone);
+      }
+      for (const vid of pendingVideos) {
+        vid.removeEventListener("loadeddata", onAssetDone);
+        vid.removeEventListener("error", onAssetDone);
       }
       window.clearTimeout(fadeTimer);
       window.clearTimeout(hideTimer);

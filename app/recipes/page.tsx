@@ -7,11 +7,26 @@ import { getBlogListing } from "@/lib/storefront";
 import { storefrontImagePath } from "@/lib/storefront-images";
 import { z } from "zod";
 
+const recipesDesc =
+  "Discover chef-crafted recipes, spice pairings, everyday meals, and gourmet cooking tips made with Pure Era spices and herbs.";
+
 export const metadata: Metadata = {
   title: { absolute: "Recipes & Pairings | Pure Era" },
-  description:
-    "Discover chef-crafted recipes, spice pairings, everyday meals, and gourmet cooking tips made with Pure Era spices and herbs.",
+  description: recipesDesc,
   alternates: { canonical: "https://pureera.co.in/recipes" },
+  openGraph: {
+    title: "Recipes & Pairings | Pure Era",
+    description: recipesDesc,
+    url: "https://pureera.co.in/recipes",
+    type: "website",
+    images: ["/assets/images/hero%20img/4.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Recipes & Pairings | Pure Era",
+    description: recipesDesc,
+    images: ["/assets/images/hero%20img/4.webp"],
+  },
 };
 
 const querySchema = z.object({

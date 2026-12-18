@@ -54,6 +54,8 @@ export function ProductCardImage({
           alt={`Pure Era ${name}`}
           width={280}
           height={280}
+          loading="lazy"
+          decoding="async"
           sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 280px"
         />
       </Link>

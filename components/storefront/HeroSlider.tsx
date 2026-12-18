@@ -221,10 +221,29 @@ export function HeroSlider() {
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % SLIDES.length);
-    }, 5500);
-    return () => window.clearInterval(timer);
+    let timer: number | undefined;
+    const start = () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = window.setInterval(() => {
+        if (!document.hidden) {
+          setActiveIndex((prev) => (prev + 1) % SLIDES.length);
+        }
+      }, 5500);
+    };
+    const onVisibility = () => {
+      if (document.hidden && timer !== undefined) {
+        window.clearInterval(timer);
+        timer = undefined;
+      } else if (!document.hidden && timer === undefined) {
+        start();
+      }
+    };
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -277,6 +296,8 @@ export function HeroSlider() {
                     width={520}
                     height={620}
                     priority={idx === 0}
+                    fetchPriority={idx === 0 ? "high" : undefined}
+                    loading={idx === 0 ? undefined : "lazy"}
                     sizes="(max-width: 700px) 70vw, 520px"
                   />
                 </Link>
@@ -289,7 +310,8 @@ export function HeroSlider() {
                     alt=""
                     width={120}
                     height={120}
-                    loading={idx === 0 ? "eager" : "lazy"}
+                    sizes="120px"
+                    loading={idx === 0 && ingIdx < 3 ? "eager" : "lazy"}
                   />
                 </div>
               ))}

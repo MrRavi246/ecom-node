@@ -27,7 +27,7 @@ export default async function CrmReportsPage() {
         </div>
       </header>
 
-      <div className="admin-container" style={{ display: "grid", gap: "20px" }}>
+      <div className="admin-container">
         <div className="admin-panel-card">
           <div className="ap-card-header">
             <h2>Leads by Category</h2>

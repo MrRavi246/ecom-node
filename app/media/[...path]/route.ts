@@ -14,6 +14,42 @@ const allowedTypes: Record<string, string> = {
   ".webp": "image/webp",
 };
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
+const MAX_CACHE_BYTES = 32 * 1024 * 1024;
+
+type CachedImage = {
+  body: Buffer;
+  contentType: string;
+  size: number;
+};
+
+const transformedCache = new Map<string, CachedImage>();
+let transformedCacheBytes = 0;
+
+function getCachedImage(key: string): CachedImage | undefined {
+  const hit = transformedCache.get(key);
+  if (!hit) return undefined;
+  transformedCache.delete(key);
+  transformedCache.set(key, hit);
+  return hit;
+}
+
+function setCachedImage(key: string, entry: CachedImage): void {
+  if (entry.size > 4 * 1024 * 1024) return;
+  const existing = transformedCache.get(key);
+  if (existing) {
+    transformedCacheBytes -= existing.size;
+    transformedCache.delete(key);
+  }
+  while (transformedCacheBytes + entry.size > MAX_CACHE_BYTES && transformedCache.size > 0) {
+    const oldestKey = transformedCache.keys().next().value;
+    if (!oldestKey) break;
+    const oldest = transformedCache.get(oldestKey);
+    transformedCache.delete(oldestKey);
+    if (oldest) transformedCacheBytes -= oldest.size;
+  }
+  transformedCache.set(key, entry);
+  transformedCacheBytes += entry.size;
+}
 const imageTransformSchema = z.object({
   w: z.coerce.number().int().min(1).max(4096),
   q: z.coerce.number().int().min(1).max(100).default(75),
@@ -23,7 +59,14 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ path: string[] }> },
 ) {
-  const { path: segments } = await context.params;
+  const { path: rawSegments } = await context.params;
+  const segments = rawSegments.map((segment) => {
+    try {
+      return decodeURIComponent(segment);
+    } catch {
+      return segment;
+    }
+  });
   const extension = path.extname(segments.at(-1) ?? "").toLowerCase();
   const contentType = allowedTypes[extension];
   if (
@@ -87,18 +130,47 @@ export async function GET(
 
     const bytes = await readFile(target);
     const canTransform = extension !== ".svg" && extension !== ".gif";
+    const acceptHeader = request.headers.get("accept") ?? "";
+    const prefersAvif = acceptHeader.includes("image/avif");
+    const targetFormat = prefersAvif ? "avif" : "webp";
+
     if (transform?.success && canTransform) {
-      try {
-        const { w: width, q: quality } = transform.data;
-        const optimized = await sharp(bytes, { limitInputPixels: 40_000_000 })
-          .resize({ width, withoutEnlargement: true })
-          .webp({ quality })
-          .toBuffer();
-        return new Response(optimized, {
+      const { w: width, q: quality } = transform.data;
+      const cacheKey = `${target}:${fileInfo.mtimeMs}:${width}:${quality}:${targetFormat}`;
+      const cached = getCachedImage(cacheKey);
+      if (cached) {
+        return new Response(new Uint8Array(cached.body), {
           headers: {
-            "Content-Type": "image/webp",
+            "Content-Type": cached.contentType,
+            "Content-Length": String(cached.size),
+            "Cache-Control": "public, max-age=604800, stale-while-revalidate=2592000",
+            Vary: "Accept",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+
+      try {
+        const pipeline = sharp(bytes, { limitInputPixels: 40_000_000 }).resize({
+          width,
+          withoutEnlargement: true,
+        });
+        const optimized =
+          targetFormat === "avif"
+            ? await pipeline.avif({ quality: Math.max(45, Math.min(80, quality - 10)) }).toBuffer()
+            : await pipeline.webp({ quality }).toBuffer();
+        const outType = targetFormat === "avif" ? "image/avif" : "image/webp";
+        setCachedImage(cacheKey, {
+          body: optimized,
+          contentType: outType,
+          size: optimized.byteLength,
+        });
+        return new Response(new Uint8Array(optimized), {
+          headers: {
+            "Content-Type": outType,
             "Content-Length": String(optimized.byteLength),
-            "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+            "Cache-Control": "public, max-age=604800, stale-while-revalidate=2592000",
+            Vary: "Accept",
             "X-Content-Type-Options": "nosniff",
           },
         });

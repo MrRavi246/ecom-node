@@ -23,6 +23,12 @@ export const metadata: Metadata = {
     type: "website",
     images: ["/assets/images/hero%20img/Sachet/sab-ka-bap.webp"],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Shop All Spices & Seasonings | Pure Era",
+    description,
+    images: ["/assets/images/hero%20img/Sachet/sab-ka-bap.webp"],
+  },
 };
 
 const FLOATING_INGREDIENTS = [
@@ -151,7 +157,8 @@ async function ShopContent() {
                   alt=""
                   width={item.size}
                   height={item.size}
-                  loading="eager"
+                  sizes={`${item.size}px`}
+                  loading="lazy"
                 />
               </div>
             ))}
@@ -172,7 +179,9 @@ async function ShopContent() {
                     alt={`${card.label} Sachet`}
                     width={428}
                     height={588}
-                    priority={card.pos <= 4}
+                    priority={card.pos <= 2}
+                    fetchPriority={card.pos === 1 ? "high" : undefined}
+                    sizes="(max-width: 768px) 45vw, 240px"
                   />
                   <div className="sachet-tag">
                     <span className="tag-dot" style={{ background: card.dot }} />

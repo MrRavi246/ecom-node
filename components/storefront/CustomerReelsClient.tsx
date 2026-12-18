@@ -47,9 +47,95 @@ function buildWhyChips(whyLoveIt: string | null): string[] {
   return parsed.length >= 2 ? parsed.slice(0, 4) : DEFAULT_WHY_CHIPS;
 }
 
+function LazyReelVideo({
+  src,
+  poster,
+  eager,
+  pausedByModal,
+}: {
+  src: string;
+  poster: string;
+  eager: boolean;
+  pausedByModal: boolean;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(eager);
+  const isVisibleRef = useRef(eager);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          if (!pausedByModal && !document.hidden) {
+            void el.play().catch(() => {});
+          }
+        } else {
+          el.pause();
+        }
+      },
+      { rootMargin: "200px 200px" },
+    );
+    observer.observe(el);
+
+    const onVisibility = () => {
+      if (document.hidden || pausedByModal || !isVisibleRef.current) {
+        el.pause();
+      } else {
+        void el.play().catch(() => {});
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    };
+  }, [pausedByModal]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !shouldLoad) return;
+    if (pausedByModal) {
+      el.pause();
+    } else if (isVisibleRef.current && !document.hidden) {
+      void el.play().catch(() => {});
+    }
+  }, [pausedByModal, shouldLoad]);
+
+  return (
+    <video
+      ref={ref}
+      className="reel-loop-vid"
+      src={shouldLoad ? src : undefined}
+      poster={poster || undefined}
+      autoPlay={eager}
+      loop
+      muted
+      playsInline
+      preload={eager ? "auto" : "none"}
+      width={280}
+      height={500}
+    />
+  );
+}
+
 export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const scrollRafRef = useRef<number | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [addingId, setAddingId] = useState<number | null>(null);
@@ -125,18 +211,27 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
     if (setWidth > 0) {
       el.scrollTo({ left: setWidth, behavior: "instant" as ScrollBehavior });
     }
+    return () => {
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
   }, [reels.length]);
 
   function handleTrackScroll() {
-    const el = trackRef.current;
-    if (!el || reels.length === 0) return;
-    const setWidth = el.scrollWidth / 3;
-    if (setWidth <= 0) return;
-    if (el.scrollLeft <= setWidth * 0.15) {
-      el.scrollTo({ left: el.scrollLeft + setWidth, behavior: "instant" as ScrollBehavior });
-    } else if (el.scrollLeft >= setWidth * 1.85) {
-      el.scrollTo({ left: el.scrollLeft - setWidth, behavior: "instant" as ScrollBehavior });
-    }
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const el = trackRef.current;
+      if (!el || reels.length === 0) return;
+      const setWidth = el.scrollWidth / 3;
+      if (setWidth <= 0) return;
+      if (el.scrollLeft <= setWidth * 0.15) {
+        el.scrollTo({ left: el.scrollLeft + setWidth, behavior: "instant" as ScrollBehavior });
+      } else if (el.scrollLeft >= setWidth * 1.85) {
+        el.scrollTo({ left: el.scrollLeft - setWidth, behavior: "instant" as ScrollBehavior });
+      }
+    });
   }
 
   function scrollTrack(direction: -1 | 1) {
@@ -279,16 +374,11 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
                       />
                     )}
 
-                    <video
-                      className="reel-loop-vid"
+                    <LazyReelVideo
                       src={reel.loopVideoSrc}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      preload={copyIdx === 1 && idx < 2 ? "auto" : "metadata"}
-                      width={280}
-                      height={500}
+                      poster={reel.posterSrc}
+                      eager={copyIdx === 1 && idx < 4}
+                      pausedByModal={activeIndex !== null}
                     />
 
                     <div className="reel-play-badge">

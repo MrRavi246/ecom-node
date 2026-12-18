@@ -62,7 +62,7 @@ export default async function CrmLeadDetailPage({
         </div>
       </header>
 
-      <div className="admin-container" style={{ display: "grid", gap: "20px" }}>
+      <div className="admin-container">
         <div className="admin-panel-card" style={{ padding: "20px" }}>
           <h3 style={{ marginTop: 0 }}>Contact &amp; Lead Details</h3>
           <p>
