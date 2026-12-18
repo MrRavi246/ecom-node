@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthorizedAdmin } from "../../../../lib/auth/authorization";
@@ -89,5 +90,6 @@ export async function POST(request: NextRequest) {
     return product;
   });
 
+  revalidateTag("catalog", "max");
   return NextResponse.json({ success: true, id: created.id });
 }

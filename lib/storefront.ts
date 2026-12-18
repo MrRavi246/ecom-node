@@ -16,6 +16,7 @@ export type CatalogProduct = {
   originalPrice: number;
   badge: string | null;
   image: string;
+  galleryImages?: string[];
   rating: number;
   reviewCount: number;
   stockStatus: string;
@@ -93,6 +94,7 @@ function toCatalogProduct(product: {
   original_price: unknown;
   badge: string | null;
   image_url: string;
+  gallery_images?: string | null;
   rating: unknown;
   reviews_count: number | null;
   stock_status: string | null;
@@ -105,6 +107,7 @@ function toCatalogProduct(product: {
     originalPrice: Number(product.original_price),
     badge: product.badge,
     image: product.image_url,
+    galleryImages: parseImageList(product.gallery_images ?? null),
     rating: Number(product.rating ?? 0),
     reviewCount: product.reviews_count ?? 0,
     stockStatus: product.stock_status ?? "In_Stock",
@@ -128,6 +131,7 @@ export async function getHomepageData() {
         original_price: true,
         badge: true,
         image_url: true,
+        gallery_images: true,
         rating: true,
         reviews_count: true,
         stock_status: true,
@@ -188,6 +192,7 @@ export async function getCatalogProducts(): Promise<CatalogProduct[]> {
       original_price: true,
       badge: true,
       image_url: true,
+      gallery_images: true,
       rating: true,
       reviews_count: true,
       stock_status: true,
@@ -376,6 +381,7 @@ export async function getRelatedProducts(
       original_price: true,
       badge: true,
       image_url: true,
+      gallery_images: true,
       rating: true,
       reviews_count: true,
       stock_status: true,
@@ -706,6 +712,7 @@ export async function getCustomerReels() {
       original_price: true,
       badge: true,
       image_url: true,
+      gallery_images: true,
       rating: true,
       reviews_count: true,
       stock_status: true,

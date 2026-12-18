@@ -1,8 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { CatalogProduct } from "@/lib/storefront";
-import { storefrontImagePath } from "@/lib/storefront-images";
 import { AddToCartIconBtn } from "./AddToCartIconBtn";
+import { ProductCardImage } from "./ProductCardImage";
 
 export function ProductCard({ product }: { product: CatalogProduct }) {
   const hasDiscount = product.originalPrice > product.price;
@@ -19,15 +18,12 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
             ? `-${Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%`
             : product.badge ?? "100% PURE"}
         </span>
-        <Link href={`/product/${product.id}`} aria-label={product.name}>
-          <Image
-            src={storefrontImagePath(product.image)}
-            alt={`Pure Era ${product.name}`}
-            width={280}
-            height={280}
-            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 280px"
-          />
-        </Link>
+        <ProductCardImage
+          href={`/product/${product.id}`}
+          name={product.name}
+          mainImage={product.image}
+          galleryImages={product.galleryImages ?? []}
+        />
       </div>
       <div className="card-info">
         <div className="star-rating" aria-label={`${product.rating} out of 5 stars`}>

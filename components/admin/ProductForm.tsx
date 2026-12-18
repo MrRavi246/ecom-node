@@ -3,6 +3,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { storefrontImagePath } from "@/lib/storefront-images";
+
+function parseGalleryUrls(raw: string): string[] {
+  if (!raw.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === "string" && item.trim() !== "");
+    }
+  } catch {
+    return raw
+      .split(/[\r\n,]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
 
 export interface ProductVariantInput {
   unit_size: string;
@@ -70,6 +87,7 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
   );
   const [imageUrl, setImageUrl] = useState(initial?.image_url ?? "");
   const [galleryImages, setGalleryImages] = useState(initial?.gallery_images ?? "");
+  const [galleryUrlInput, setGalleryUrlInput] = useState("");
   const [variants, setVariants] = useState<ProductVariantInput[]>(
     initial?.variants?.length
       ? initial.variants
@@ -106,6 +124,45 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
       return null;
     } finally {
       setUploading(false);
+    }
+  }
+
+  const galleryList = parseGalleryUrls(galleryImages);
+
+  function setGalleryList(next: string[]) {
+    setGalleryImages(next.join(", "));
+  }
+
+  async function uploadMultipleGalleryImages(files: FileList) {
+    const uploadedUrls: string[] = [];
+    for (const file of Array.from(files)) {
+      const uploaded = await uploadImage(file);
+      if (uploaded) uploadedUrls.push(uploaded);
+    }
+    if (uploadedUrls.length > 0) {
+      setGalleryList([...galleryList, ...uploadedUrls]);
+    }
+  }
+
+  function addGalleryUrl() {
+    const trimmed = galleryUrlInput.trim();
+    if (!trimmed) return;
+    setGalleryList([...galleryList, trimmed]);
+    setGalleryUrlInput("");
+  }
+
+  function removeGalleryImage(index: number) {
+    setGalleryList(galleryList.filter((_, idx) => idx !== index));
+  }
+
+  function moveGalleryImage(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= galleryList.length) return;
+    const next = [...galleryList];
+    const [moved] = next.splice(index, 1);
+    if (moved !== undefined) {
+      next.splice(target, 0, moved);
+      setGalleryList(next);
     }
   }
 
@@ -318,14 +375,14 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
 
       <div className="form-group" style={{ marginTop: "16px" }}>
         <label>Main Image URL * (or upload below)</label>
-        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
           <input
             type="text"
             required
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
             placeholder="/assets/images/hero img/1.webp"
-            style={{ flex: 1 }}
+            style={{ flex: 1, minWidth: "220px" }}
           />
           <input
             type="file"
@@ -336,19 +393,154 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
               if (!file) return;
               const uploaded = await uploadImage(file);
               if (uploaded) setImageUrl(uploaded);
+              e.target.value = "";
             }}
           />
         </div>
+        {imageUrl.trim() && (
+          <div style={{ marginTop: "10px", display: "flex", alignItems: "center", gap: "10px" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={storefrontImagePath(imageUrl.trim())}
+              alt="Main product preview"
+              style={{
+                width: "72px",
+                height: "72px",
+                objectFit: "cover",
+                borderRadius: "8px",
+                border: "1px solid #E2E8F0",
+                background: "#FFFFFF",
+              }}
+            />
+            <span style={{ fontSize: "12px", color: "#64748B" }}>Main image preview</span>
+          </div>
+        )}
       </div>
 
       <div className="form-group" style={{ marginTop: "16px" }}>
-        <label>Gallery Image URLs (comma-separated)</label>
-        <input
-          type="text"
-          value={galleryImages}
-          onChange={(e) => setGalleryImages(e.target.value)}
-          placeholder="/assets/images/..."
-        />
+        <label>Additional Product Images (shown after main image on Shop &amp; Product pages)</label>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginBottom: "10px" }}>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={uploading}
+            onChange={async (e) => {
+              const files = e.target.files;
+              if (!files || files.length === 0) return;
+              await uploadMultipleGalleryImages(files);
+              e.target.value = "";
+            }}
+          />
+          <span style={{ fontSize: "12px", color: "#64748B" }}>
+            {uploading ? "Uploading..." : "Select one or multiple images to upload"}
+          </span>
+        </div>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "10px" }}>
+          <input
+            type="text"
+            value={galleryUrlInput}
+            onChange={(e) => setGalleryUrlInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addGalleryUrl();
+              }
+            }}
+            placeholder="Or paste an image URL and click Add"
+            style={{ flex: 1 }}
+          />
+          <button type="button" onClick={addGalleryUrl} className="btn-act btn-act-edit">
+            + Add URL
+          </button>
+        </div>
+
+        {galleryList.length > 0 && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
+              gap: "10px",
+              marginTop: "10px",
+            }}
+          >
+            {galleryList.map((url, idx) => (
+              <div
+                key={`${url}-${idx}`}
+                style={{
+                  border: "1px solid #E2E8F0",
+                  borderRadius: "8px",
+                  padding: "6px",
+                  background: "#F8FAFC",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "6px",
+                }}
+              >
+                <div style={{ position: "relative" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={storefrontImagePath(url)}
+                    alt={`Gallery image ${idx + 1}`}
+                    style={{
+                      width: "100%",
+                      height: "84px",
+                      objectFit: "cover",
+                      borderRadius: "6px",
+                      background: "#FFFFFF",
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: "4px",
+                      left: "4px",
+                      background: "rgba(15, 23, 42, 0.75)",
+                      color: "#FFFFFF",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      padding: "2px 6px",
+                      borderRadius: "999px",
+                    }}
+                  >
+                    #{idx + 1}
+                  </span>
+                </div>
+                <div style={{ display: "flex", gap: "4px", justifyContent: "space-between" }}>
+                  <button
+                    type="button"
+                    onClick={() => moveGalleryImage(idx, -1)}
+                    disabled={idx === 0}
+                    className="btn-act"
+                    title="Move left"
+                    style={{ padding: "2px 6px", fontSize: "12px" }}
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveGalleryImage(idx, 1)}
+                    disabled={idx === galleryList.length - 1}
+                    className="btn-act"
+                    title="Move right"
+                    style={{ padding: "2px 6px", fontSize: "12px" }}
+                  >
+                    →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeGalleryImage(idx)}
+                    className="btn-act btn-act-delete"
+                    title="Remove image"
+                    style={{ padding: "2px 6px", fontSize: "12px" }}
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="form-group" style={{ marginTop: "16px" }}>

@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthorizedAdmin } from "../../../../../lib/auth/authorization";
@@ -108,6 +109,7 @@ export async function PUT(
     );
   }
 
+  revalidateTag("catalog", "max");
   return NextResponse.json({ success: true, id: productId });
 }
 
@@ -145,6 +147,7 @@ export async function DELETE(
       await tx.coupon_excluded_products.deleteMany({ where: { product_id: productId } });
       await tx.products.delete({ where: { id: productId } });
     });
+    revalidateTag("catalog", "max");
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("Failed to delete product:", err);
