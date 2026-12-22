@@ -4878,3 +4878,243 @@ body.pureera-loaded {
     scroll-behavior: auto !important;
   }
 }
+
+.btn-prof-logout {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+}
+
+.btn-prof-logout:hover {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* Strictly mouse-hover only on the 3 center sachets/jars (no empty-space or :active trigger) */
+.showcase-center-jars {
+  pointer-events: none;
+}
+
+.showcase-center-jars .jar-wrapper {
+  pointer-events: auto;
+}
+
+.showcase-center-jars:hover .jar-main,
+.showcase-center-jars:active .jar-main {
+  transform: translate(-50%, -48%) scale(1.06);
+  z-index: 3;
+}
+
+.showcase-center-jars:hover .jar-left,
+.showcase-center-jars:active .jar-left {
+  transform: translate(-72%, -48%) rotate(-11deg) scale(0.96);
+  z-index: 1;
+}
+
+.showcase-center-jars:hover .jar-right,
+.showcase-center-jars:active .jar-right {
+  transform: translate(-28%, -48%) rotate(11deg) scale(0.96);
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .showcase-center-jars:has(.jar-wrapper:hover) .jar-main {
+    transform: translate(-50%, -50%) scale(1.08);
+    z-index: 3;
+  }
+
+  .showcase-center-jars:has(.jar-wrapper:hover) .jar-left {
+    transform: translate(-94%, -50%) rotate(-19deg) scale(0.98);
+    z-index: 1;
+  }
+
+  .showcase-center-jars:has(.jar-wrapper:hover) .jar-right {
+    transform: translate(-6%, -50%) rotate(19deg) scale(0.98);
+    z-index: 1;
+  }
+}
+
+/* ==========================================================================
+   Pure Era SVG Stroke-Draw Intro Preloader (First Load & Hard Refresh)
+   ========================================================================== */
+.pureera-intro-preloader {
+  position: fixed;
+  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+  z-index: 99999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #004e2a;
+  background: radial-gradient(circle at 50% 50%, #006b3a 0%, #004e2a 70%, #00341c 100%);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition:
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.pureera-intro-preloader.is-dismissing {
+  opacity: 0 !important;
+  transform: scale(1.02) !important;
+  pointer-events: none !important;
+}
+
+.pureera-preloader-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 88vw;
+  width: 440px;
+  position: relative;
+  z-index: 2;
+}
+
+.pureera-preloader-logo-wrap {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  opacity: 0;
+  transform: scale(0.86);
+  will-change: opacity, transform;
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pureera-preloader-logo-wrap.is-popped {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.pureera-preloader-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  transform: translateZ(0);
+}
+
+.pureera-anim-letter {
+  stroke: url(#pureeraStrokeGrad);
+  stroke-width: 3.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: #ffffff;
+  fill-opacity: 0;
+  will-change: stroke-dashoffset, fill-opacity, stroke-width;
+  transition:
+    fill-opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    stroke-width 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pureera-anim-letter.is-gold {
+  stroke: url(#pureeraGoldStrokeGrad);
+  fill: #e5bc46;
+}
+
+.pureera-anim-letter.is-filled {
+  fill-opacity: 1 !important;
+  stroke-width: 0 !important;
+}
+
+.pureera-preloader-accent {
+  opacity: 0;
+  transition: opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pureera-preloader-accent.is-visible {
+  opacity: 1 !important;
+}
+
+.pureera-preloader-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.55);
+}
+
+.pureera-preloader-heart.is-visible {
+  animation: pureera-heart-beat 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pureera-heart-beat {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pureera-preloader-aura {
+  position: absolute;
+  width: 340px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(229, 188, 70, 0.16) 0%,
+    rgba(16, 185, 129, 0.1) 45%,
+    transparent 75%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.85);
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 0;
+}
+
+.pureera-preloader-aura.is-visible {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+@media (max-width: 600px) {
+  .pureera-preloader-content {
+    width: min(310px, 84vw);
+    margin: 0 auto;
+  }
+
+  .pureera-preloader-logo-wrap {
+    max-width: 100%;
+    margin: 0 auto;
+  }
+
+  .pureera-anim-letter {
+    stroke-width: 4.2px;
+  }
+}

@@ -61,11 +61,25 @@ function LazyReelVideo({
   const ref = useRef<HTMLVideoElement>(null);
   const [shouldLoad, setShouldLoad] = useState(eager);
   const isVisibleRef = useRef(eager);
+  const pausedByModalRef = useRef(pausedByModal);
+
+  useEffect(() => {
+    pausedByModalRef.current = pausedByModal;
+    const el = ref.current;
+    if (!el || !shouldLoad) return;
+    if (pausedByModal) {
+      el.pause();
+    } else if (isVisibleRef.current && !document.hidden) {
+      void el.play().catch(() => {});
+    }
+  }, [pausedByModal, shouldLoad]);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setShouldLoad(true);
+    if (!el) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      if (!el.getAttribute("src")) el.src = src;
       return;
     }
 
@@ -76,19 +90,19 @@ function LazyReelVideo({
         isVisibleRef.current = entry.isIntersecting;
         if (entry.isIntersecting) {
           setShouldLoad(true);
-          if (!pausedByModal && !document.hidden) {
+          if (!pausedByModalRef.current && !document.hidden) {
             void el.play().catch(() => {});
           }
         } else {
           el.pause();
         }
       },
-      { rootMargin: "200px 200px" },
+      { rootMargin: "120px 320px", threshold: 0.05 },
     );
     observer.observe(el);
 
     const onVisibility = () => {
-      if (document.hidden || pausedByModal || !isVisibleRef.current) {
+      if (document.hidden || pausedByModalRef.current || !isVisibleRef.current) {
         el.pause();
       } else {
         void el.play().catch(() => {});
@@ -100,20 +114,8 @@ function LazyReelVideo({
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       el.pause();
-      el.removeAttribute("src");
-      el.load();
     };
-  }, [pausedByModal]);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !shouldLoad) return;
-    if (pausedByModal) {
-      el.pause();
-    } else if (isVisibleRef.current && !document.hidden) {
-      void el.play().catch(() => {});
-    }
-  }, [pausedByModal, shouldLoad]);
+  }, [src]);
 
   return (
     <video
@@ -125,7 +127,12 @@ function LazyReelVideo({
       loop
       muted
       playsInline
-      preload={eager ? "auto" : "none"}
+      preload={eager ? "auto" : "metadata"}
+      onCanPlay={(e) => {
+        if (isVisibleRef.current && !pausedByModalRef.current && !document.hidden) {
+          void e.currentTarget.play().catch(() => {});
+        }
+      }}
       width={280}
       height={500}
     />
@@ -135,13 +142,17 @@ function LazyReelVideo({
 export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const scrollRafRef = useRef<number | null>(null);
+  const scrollSettleTimerRef = useRef<number | null>(null);
+  const programmaticScrollUntilRef = useRef<number>(0);
+  const virtualTargetLeftRef = useRef<number | null>(null);
+  const isInteractingRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [addingId, setAddingId] = useState<number | null>(null);
   const [addedMsg, setAddedMsg] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [modalVideoFallback, setModalVideoFallback] = useState(false);
   const [progress, setProgress] = useState(0);
 
   const activeReel = activeIndex !== null ? reels[activeIndex] ?? null : null;
@@ -154,6 +165,7 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
     setSelectedVariantId(defaultVariant?.id ?? null);
     setAddedMsg(null);
     setIsPaused(false);
+    setModalVideoFallback(false);
     setProgress(0);
     setActiveIndex(index);
   }
@@ -180,6 +192,7 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
           setSelectedVariantId(dv?.id ?? null);
           setAddedMsg(null);
           setIsPaused(false);
+          setModalVideoFallback(false);
           setProgress(0);
           return nextIdx;
         });
@@ -195,6 +208,7 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
           setSelectedVariantId(dv?.id ?? null);
           setAddedMsg(null);
           setIsPaused(false);
+          setModalVideoFallback(false);
           setProgress(0);
           return nextIdx;
         });
@@ -204,48 +218,134 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, reels]);
 
+  function getLoopMetrics(el: HTMLDivElement) {
+    const track = el.firstElementChild as HTMLElement | null;
+    if (!track || reels.length === 0) return null;
+    const firstCopy = track.children[0] as HTMLElement | undefined;
+    const secondCopy = track.children[reels.length] as HTMLElement | undefined;
+    if (!firstCopy || !secondCopy) return null;
+    const loopSpan = secondCopy.offsetLeft - firstCopy.offsetLeft;
+    const secondCard = track.children[1] as HTMLElement | undefined;
+    const cardStep = secondCard ? secondCard.offsetLeft - firstCopy.offsetLeft : 304;
+    return loopSpan > 0 ? { loopSpan, cardStep } : null;
+  }
+
+  function jumpInstant(el: HTMLDivElement, left: number) {
+    const prevBehavior = el.style.scrollBehavior;
+    el.style.scrollBehavior = "auto";
+    el.scrollLeft = left;
+    el.style.scrollBehavior = prevBehavior;
+  }
+
   useEffect(() => {
     const el = trackRef.current;
     if (!el || reels.length === 0) return;
-    const setWidth = el.scrollWidth / 3;
-    if (setWidth > 0) {
-      el.scrollTo({ left: setWidth, behavior: "instant" as ScrollBehavior });
-    }
-    return () => {
-      if (scrollRafRef.current !== null) {
-        window.cancelAnimationFrame(scrollRafRef.current);
+
+    const initScroll = () => {
+      const metrics = getLoopMetrics(el);
+      if (metrics) {
+        jumpInstant(el, metrics.loopSpan);
+        virtualTargetLeftRef.current = metrics.loopSpan;
       }
     };
+    initScroll();
+    const rafId = window.requestAnimationFrame(initScroll);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (scrollSettleTimerRef.current !== null) {
+        window.clearTimeout(scrollSettleTimerRef.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reels.length]);
 
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el || reels.length <= 1) return;
+
+    let inView = false;
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              inView = Boolean(entries[0]?.isIntersecting);
+            },
+            { threshold: 0.2 },
+          )
+        : null;
+    observer?.observe(el);
+
+    const timer = window.setInterval(() => {
+      if (!inView || document.hidden || activeIndex !== null || isInteractingRef.current) {
+        return;
+      }
+      scrollTrack(1);
+    }, 3500);
+
+    return () => {
+      observer?.disconnect();
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex, reels.length]);
+
   function handleTrackScroll() {
-    if (scrollRafRef.current !== null) return;
-    scrollRafRef.current = window.requestAnimationFrame(() => {
-      scrollRafRef.current = null;
+    if (scrollSettleTimerRef.current !== null) {
+      window.clearTimeout(scrollSettleTimerRef.current);
+    }
+    scrollSettleTimerRef.current = window.setTimeout(() => {
+      scrollSettleTimerRef.current = null;
+      if (Date.now() < programmaticScrollUntilRef.current) return;
       const el = trackRef.current;
       if (!el || reels.length === 0) return;
-      const setWidth = el.scrollWidth / 3;
-      if (setWidth <= 0) return;
-      if (el.scrollLeft <= setWidth * 0.15) {
-        el.scrollTo({ left: el.scrollLeft + setWidth, behavior: "instant" as ScrollBehavior });
-      } else if (el.scrollLeft >= setWidth * 1.85) {
-        el.scrollTo({ left: el.scrollLeft - setWidth, behavior: "instant" as ScrollBehavior });
+      const metrics = getLoopMetrics(el);
+      if (!metrics) return;
+      if (el.scrollLeft <= metrics.loopSpan * 0.25) {
+        const next = el.scrollLeft + metrics.loopSpan;
+        jumpInstant(el, next);
+        virtualTargetLeftRef.current = next;
+      } else if (el.scrollLeft >= metrics.loopSpan * 1.75) {
+        const next = el.scrollLeft - metrics.loopSpan;
+        jumpInstant(el, next);
+        virtualTargetLeftRef.current = next;
+      } else {
+        virtualTargetLeftRef.current = el.scrollLeft;
       }
-    });
+    }, 120);
   }
 
   function scrollTrack(direction: -1 | 1) {
     const el = trackRef.current;
     if (!el) return;
-    const setWidth = el.scrollWidth / 3;
-    if (setWidth > 0) {
-      if (direction === -1 && el.scrollLeft <= setWidth * 0.35) {
-        el.scrollTo({ left: el.scrollLeft + setWidth, behavior: "instant" as ScrollBehavior });
-      } else if (direction === 1 && el.scrollLeft >= setWidth * 1.65) {
-        el.scrollTo({ left: el.scrollLeft - setWidth, behavior: "instant" as ScrollBehavior });
-      }
+    const metrics = getLoopMetrics(el);
+    if (!metrics) {
+      el.scrollBy({ left: direction * 304, behavior: "smooth" });
+      return;
     }
-    el.scrollBy({ left: direction * 320, behavior: "smooth" });
+
+    const now = Date.now();
+    const baseLeft =
+      now < programmaticScrollUntilRef.current && virtualTargetLeftRef.current !== null
+        ? virtualTargetLeftRef.current
+        : el.scrollLeft;
+
+    let currentLeft = el.scrollLeft;
+    let targetLeft = baseLeft + direction * metrics.cardStep;
+
+    if (direction === -1 && targetLeft <= metrics.loopSpan * 0.35) {
+      currentLeft += metrics.loopSpan;
+      targetLeft += metrics.loopSpan;
+      jumpInstant(el, currentLeft);
+    } else if (direction === 1 && targetLeft >= metrics.loopSpan * 1.65) {
+      currentLeft -= metrics.loopSpan;
+      targetLeft -= metrics.loopSpan;
+      jumpInstant(el, currentLeft);
+    }
+
+    virtualTargetLeftRef.current = targetLeft;
+    programmaticScrollUntilRef.current = now + 420;
+    el.scrollTo({ left: targetLeft, behavior: "smooth" });
   }
 
   function togglePlay() {
@@ -321,7 +421,21 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
 
   return (
     <>
-      <div className="reels-slider-wrapper">
+      <div
+        className="reels-slider-wrapper"
+        onMouseEnter={() => {
+          isInteractingRef.current = true;
+        }}
+        onMouseLeave={() => {
+          isInteractingRef.current = false;
+        }}
+        onTouchStart={() => {
+          isInteractingRef.current = true;
+        }}
+        onTouchEnd={() => {
+          isInteractingRef.current = false;
+        }}
+      >
         <button
           type="button"
           className="reels-nav-btn reels-nav-prev"
@@ -544,13 +658,28 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
                 <video
                   id="reelModalVideo"
                   ref={videoRef}
-                  key={activeReel.fullVideoSrc}
-                  src={activeReel.fullVideoSrc}
+                  key={modalVideoFallback ? activeReel.loopVideoSrc : activeReel.fullVideoSrc}
+                  src={modalVideoFallback ? activeReel.loopVideoSrc : activeReel.fullVideoSrc}
                   poster={activeReel.posterSrc || undefined}
                   autoPlay
                   loop
                   playsInline
                   muted={isMuted}
+                  onCanPlay={(e) => {
+                    const vid = e.currentTarget;
+                    if (!isPaused && vid.paused) {
+                      void vid.play().catch(() => {
+                        vid.muted = true;
+                        setIsMuted(true);
+                        void vid.play().catch(() => {});
+                      });
+                    }
+                  }}
+                  onError={() => {
+                    if (!modalVideoFallback && activeReel.loopVideoSrc) {
+                      setModalVideoFallback(true);
+                    }
+                  }}
                   onTimeUpdate={(e) => {
                     const vid = e.currentTarget;
                     if (vid.duration > 0) {

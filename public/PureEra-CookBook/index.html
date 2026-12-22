@@ -11,42 +11,42 @@
 <link rel="preload" as="image" href="assets/pure-era-logo.png">
 <link rel="stylesheet" href="style.css?v=20260727-v24">
 
-<!-- ==================== PURE ERA MINIMALIST CIRCULAR PRELOADER ==================== -->
+<!-- ==================== PURE ERA SVG STROKE-DRAW PRELOADER ==================== -->
 <style id="pureera-preloader-css">
-    #pureera-page-preloader {
+    #pureera-page-preloader.pureera-intro-preloader {
         position: fixed;
         inset: 0;
         top: 0;
         left: 0;
         right: 0;
         bottom: 0;
-        width: 100vw;
         width: 100%;
-        height: 100vh;
+        height: 100%;
         height: 100dvh;
-        background-color: #F8F6F0;
-        z-index: 999999999;
+        margin: 0;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        box-sizing: border-box;
+        z-index: 99999999;
         display: flex;
         align-items: center;
         justify-content: center;
-        opacity: 1;
-        visibility: visible;
-        pointer-events: all;
-        touch-action: none;
+        background-color: #004e2a;
+        background: radial-gradient(circle at 50% 50%, #006b3a 0%, #004e2a 70%, #00341c 100%);
+        overflow: hidden;
         user-select: none;
         -webkit-user-select: none;
-        transition: opacity 0.38s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0.38s ease;
-        box-sizing: border-box;
-        will-change: opacity, visibility;
+        touch-action: none;
+        transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: opacity, transform;
     }
 
+    #pureera-page-preloader.is-dismissing,
     #pureera-page-preloader.loaded {
         opacity: 0 !important;
-        visibility: hidden !important;
+        transform: scale(1.02) !important;
         pointer-events: none !important;
     }
 
-    /* Prevent body scrolling and layout shifts while preloader is active */
     html.pureera-loading,
     body.pureera-loading {
         overflow: hidden !important;
@@ -59,7 +59,6 @@
         overflow-x: hidden;
     }
 
-    /* Prevent flash of Home view when directly landing on #/library */
     html.is-initial-library #homeView {
         display: none !important;
     }
@@ -67,74 +66,119 @@
         display: block !important;
     }
 
-    .preloader-circle-wrapper {
-        position: relative;
-        width: clamp(138px, 34vw, 168px);
-        height: clamp(138px, 34vw, 168px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .preloader-svg-ring {
-        position: absolute;
-        inset: 0;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        transform: rotate(-90deg);
-    }
-
-    .preloader-circle-track {
-        fill: none;
-        stroke: rgba(0, 112, 60, 0.12);
-        stroke-width: 4.5px;
-    }
-
-    .preloader-circle-bar {
-        fill: none;
-        stroke: url(#pureEraProgressGrad);
-        stroke-width: 5px;
-        stroke-linecap: round;
-        stroke-dasharray: 477.5;
-        stroke-dashoffset: 477.5;
-        transition: stroke-dashoffset 0.08s linear;
-        will-change: stroke-dashoffset;
-    }
-
-    .preloader-center-content {
-        position: relative;
-        z-index: 2;
+    .pureera-preloader-content {
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        text-align: center;
-        width: clamp(90px, 22vw, 115px);
-        gap: 6px;
+        max-width: 88vw;
+        width: 440px;
+        position: relative;
+        z-index: 2;
     }
 
-    .preloader-brand-logo {
-        width: clamp(68px, 16vw, 92px);
+    .pureera-preloader-logo-wrap {
+        width: 100%;
+        max-width: 440px;
         height: auto;
-        max-height: clamp(28px, 7vw, 40px);
-        object-fit: contain;
-        display: block;
-        mix-blend-mode: multiply;
-        user-select: none;
-        -webkit-user-drag: none;
+        opacity: 0;
+        transform: scale(0.86);
+        will-change: opacity, transform;
+        transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .preloader-percentage-text {
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-size: clamp(13px, 3.4vw, 15px);
-        font-weight: 800;
-        color: #00703C;
-        letter-spacing: 0.3px;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-        user-select: none;
+    .pureera-preloader-logo-wrap.is-popped {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    .pureera-preloader-svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        overflow: visible;
+        transform: translateZ(0);
+    }
+
+    .pureera-anim-letter {
+        stroke: url(#pureeraStrokeGrad);
+        stroke-width: 3.5px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: #ffffff;
+        fill-opacity: 0;
+        will-change: stroke-dashoffset, fill-opacity, stroke-width;
+        transition: fill-opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), stroke-width 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pureera-anim-letter.is-gold {
+        stroke: url(#pureeraGoldStrokeGrad);
+        fill: #e5bc46;
+    }
+
+    .pureera-anim-letter.is-filled {
+        fill-opacity: 1 !important;
+        stroke-width: 0 !important;
+    }
+
+    .pureera-preloader-accent {
+        opacity: 0;
+        transition: opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pureera-preloader-accent.is-visible {
+        opacity: 1 !important;
+    }
+
+    .pureera-preloader-heart {
+        transform-box: fill-box;
+        transform-origin: center;
+        opacity: 0;
+        transform: scale(0.55);
+    }
+
+    .pureera-preloader-heart.is-visible {
+        animation: pureera-heart-beat 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pureera-heart-beat {
+        0% { opacity: 0; transform: scale(0.5); }
+        45% { opacity: 1; transform: scale(1.18); }
+        70% { opacity: 1; transform: scale(0.95); }
+        85% { opacity: 1; transform: scale(1.07); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+
+    .pureera-preloader-aura {
+        position: absolute;
+        width: 340px;
+        height: 180px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(229, 188, 70, 0.16) 0%, rgba(16, 185, 129, 0.1) 45%, transparent 75%);
+        pointer-events: none;
+        opacity: 0;
+        transform: scale(0.85);
+        transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 0;
+    }
+
+    .pureera-preloader-aura.is-visible {
+        opacity: 1;
+        transform: scale(1.05);
+    }
+
+    @media (max-width: 600px) {
+        .pureera-preloader-content {
+            width: min(310px, 84vw);
+            margin: 0 auto;
+        }
+        .pureera-preloader-logo-wrap {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        .pureera-anim-letter {
+            stroke-width: 4.2px;
+        }
     }
 </style>
 <script>
@@ -146,24 +190,49 @@
 </head>
 <body>
 
-<!-- ==================== PURE ERA MINIMALIST CIRCULAR PRELOADER ==================== -->
-<div id="pureera-page-preloader" aria-label="Loading Pure Era CookBook">
-    <div class="preloader-circle-wrapper">
-        <svg class="preloader-svg-ring" viewBox="0 0 170 170" width="170" height="170" aria-hidden="true">
-            <defs>
-                <linearGradient id="pureEraProgressGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#00703C" />
-                    <stop offset="75%" stop-color="#00884A" />
-                    <stop offset="100%" stop-color="#D4E85A" />
-                </linearGradient>
-            </defs>
-            <circle class="preloader-circle-track" cx="85" cy="85" r="76"></circle>
-            <circle id="pureEraProgressCircle" class="preloader-circle-bar" cx="85" cy="85" r="76"></circle>
-        </svg>
-
-        <div class="preloader-center-content">
-            <img src="assets/pure-era-logo.png" alt="Pure Era" class="preloader-brand-logo" width="96" height="38">
-            <span class="preloader-percentage-text" id="pureEraPercentText">0%</span>
+<!-- ==================== PURE ERA SVG STROKE-DRAW PRELOADER ==================== -->
+<div id="pureera-page-preloader" class="pureera-intro-preloader" role="status" aria-label="Loading Pure Era CookBook">
+    <div class="pureera-preloader-aura" aria-hidden="true"></div>
+    <div class="pureera-preloader-content">
+        <div class="pureera-preloader-logo-wrap">
+            <svg id="pureeraPreloaderSvg" class="pureera-preloader-svg" viewBox="0 0 480 185" fill="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="pureeraStrokeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#ffffff" />
+                        <stop offset="55%" stop-color="#ecfdf5" />
+                        <stop offset="100%" stop-color="#a7f3d0" />
+                    </linearGradient>
+                    <linearGradient id="pureeraGoldStrokeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#fef08a" />
+                        <stop offset="100%" stop-color="#d4ac38" />
+                    </linearGradient>
+                </defs>
+                <path class="pureera-anim-letter" d="M2 32 L16 31 L16 42 C21 34 29 30 39 30 C56 30 67 44 67 64 C67 84 55 97 37 97 C28 97 21 93 16 86 L16 120 L2 120 Z M16 64 C16 77 23 86 35 86 C46 86 52 77 52 64 C52 50 45 41 34 41 C23 41 16 50 16 64 Z" />
+                <path class="pureera-anim-letter" d="M77 32 L92 31 L92 70 C92 80 98 86 107 86 C117 86 123 78 123 66 L123 32 L138 31 L138 95 L124 95 L123 85 C118 93 110 97 100 97 C85 97 77 87 77 71 Z" />
+                <path class="pureera-anim-letter" d="M150 32 L164 31 L164 44 C169 34 176 29 185 29 C188 29 191 30 193 31 L188 45 C186 44 184 43 181 43 C171 43 165 52 165 66 L165 95 L150 95 Z" />
+                <path class="pureera-anim-letter" d="M256 81 C251 91 240 97 226 97 C206 97 193 83 193 63 C193 43 206 30 226 30 C242 30 254 40 257 57 L207 71 C210 81 218 86 229 86 C238 86 245 82 249 75 Z M206 61 L241 51 C238 43 233 40 225 40 C214 40 207 48 206 61 Z" />
+                <path class="pureera-anim-letter is-gold" d="M322 62 L322 79 C316 71 309 67 300 67 C287 67 280 76 280 93 L306 93 C309 93 311 91 312 89 L314 89 L314 107 L312 107 C311 104 309 102 306 102 L280 102 C280 120 288 129 301 129 C310 129 317 124 323 115 L325 115 L325 135 C317 138 308 139 299 139 C275 139 262 124 262 99 C262 73 276 58 300 58 C308 58 316 59 322 62 Z" />
+                <path class="pureera-anim-letter is-gold" d="M332 80 L350 76 L350 92 C354 81 360 75 368 75 C375 75 380 80 380 88 C380 95 375 101 369 103 C369 95 366 90 360 90 C354 90 350 98 350 110 L350 138 L332 138 Z" />
+                <path class="pureera-anim-letter is-gold" d="M388 94 C388 83 398 75 415 75 C432 75 442 84 442 99 L442 124 C442 133 445 138 451 138 C454 138 456 137 458 136 L459 139 C455 142 450 143 445 143 C435 143 429 138 427 129 C421 137 413 141 403 141 C389 141 380 133 380 121 C380 109 390 103 409 100 L426 97 L426 95 C426 87 421 83 413 83 C404 83 399 88 397 96 C395 99 392 100 389 100 C388 100 388 98 388 94 Z M426 105 L412 108 C401 110 396 114 396 121 C396 127 401 131 408 131 C418 131 426 123 426 112 Z" />
+                <g class="pureera-preloader-accent">
+                    <path class="pureera-anim-stroke" d="M286 44 C284 23 296 8 318 2 C322 19 312 37 286 44 Z" stroke="#E5BC46" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <path class="pureera-anim-stroke" d="M286 44 C296 28 306 16 316 6" stroke="#E5BC46" stroke-width="2.2" stroke-linecap="round" />
+                    <path class="pureera-anim-stroke" d="M262 56 C274 51 286 52 304 55 C338 61 368 54 400 47 C440 38 477 56 477 94 C477 123 458 141 438 141 C426 141 420 134 418 124" stroke="#E5BC46" stroke-width="2.6" stroke-linecap="round" />
+                    <circle cx="448" cy="133" r="3" fill="#E5BC46" />
+                    <g stroke="#F1F5F9" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path class="pureera-anim-stroke" d="M62 118 C75 115 89 113 102 113" />
+                        <path class="pureera-anim-stroke" d="M80 115 C76 129 70 144 65 157" />
+                        <path class="pureera-anim-stroke" d="M63 136 C71 134 80 133 88 133" />
+                        <path class="pureera-anim-stroke" d="M90 141 C88 148 91 153 96 152 C101 151 103 144 100 139 C97 135 92 136 90 141 Z" />
+                        <path class="pureera-anim-stroke" d="M109 135 L106 152 C109 143 114 136 119 136" />
+                        <path class="pureera-anim-stroke" d="M145 113 C135 127 130 143 137 147 C145 151 158 135 170 115 C164 133 156 153 145 168" />
+                        <path class="pureera-anim-stroke" d="M167 141 C165 148 168 153 173 152 C178 151 180 144 177 139 C174 135 169 136 167 141 Z" />
+                        <path class="pureera-anim-stroke" d="M186 136 C184 146 186 152 191 152 C196 152 200 144 202 136 L199 152" />
+                        <path class="pureera-anim-stroke" d="M122 175 C154 162 191 156 224 154" stroke-width="3.2" />
+                    </g>
+                </g>
+                <path class="pureera-preloader-heart" d="M230 144 C226 135 237 126 246 132 C253 125 265 132 262 142 C259 151 247 161 239 166 C233 159 231 151 230 144 Z" fill="#DC2626" />
+            </svg>
         </div>
     </div>
 </div>
@@ -178,171 +247,78 @@
     document.documentElement.classList.add('pureera-loading');
     document.body.classList.add('pureera-loading');
 
-    var circle = document.getElementById('pureEraProgressCircle');
-    var percentText = document.getElementById('pureEraPercentText');
-    var circumference = 477.5; // 2 * PI * 76
-
-    var currentPercent = 0;
-    var targetPercent = 20;
+    var letters = Array.from(preloader.querySelectorAll('.pureera-anim-letter'));
+    var accents = Array.from(preloader.querySelectorAll('.pureera-preloader-accent'));
+    var accentStrokes = Array.from(preloader.querySelectorAll('.pureera-anim-stroke'));
+    var hearts = Array.from(preloader.querySelectorAll('.pureera-preloader-heart'));
+    var auras = Array.from(preloader.querySelectorAll('.pureera-preloader-aura'));
+    var logoWraps = Array.from(preloader.querySelectorAll('.pureera-preloader-logo-wrap'));
     var isDismissed = false;
+    var minElapsed = false;
+    var assetsReady = document.readyState === 'complete';
     var rafId = null;
-    var startTime = performance.now();
-    var lastTime = performance.now();
 
-    function renderProgress(val) {
-        val = Math.max(0, Math.min(100, val));
-        if (percentText) {
-            percentText.textContent = Math.round(val) + '%';
+    var lengths = letters.map(function(pathEl) {
+        var len = 400;
+        try {
+            len = Math.max(1, pathEl.getTotalLength());
+        } catch (e) {
+            len = 400;
         }
-        if (circle) {
-            var offset = circumference - (val / 100) * circumference;
-            circle.style.strokeDashoffset = offset;
-        }
-    }
-    renderProgress(currentPercent);
-
-    var isLibrary = window.location.hash.indexOf('/library') !== -1;
-    var libraryObserved = false;
-
-    function monitorLibraryAssets() {
-        if (libraryObserved) return;
-        var cardImgs = Array.from(document.querySelectorAll('#recipeGrid .recipe-preview-photo')).slice(0, 4);
-        if (cardImgs.length === 0) return;
-        libraryObserved = true;
-
-        targetPercent = Math.max(targetPercent, 60);
-        var total = Math.max(1, cardImgs.length);
-        var loaded = 0;
-
-        function onOneCardDone() {
-            loaded++;
-            var ratio = loaded / total;
-            targetPercent = Math.max(targetPercent, Math.round(60 + ratio * 40));
-            if (loaded >= total) {
-                targetPercent = 100;
-            }
-        }
-
-        cardImgs.forEach(function(img) {
-            if (img.complete) {
-                onOneCardDone();
-            } else {
-                img.addEventListener('load', onOneCardDone, { once: true });
-                img.addEventListener('error', onOneCardDone, { once: true });
-            }
-        });
-    }
-
-    function monitorHomeAssets() {
-        var pending = [];
-        var heroArt = document.querySelector('.hero-art img');
-        if (heroArt) pending.push(heroArt);
-        var aboutArt = document.querySelector('.about-product-image');
-        if (aboutArt) pending.push(aboutArt);
-        var homeIcons = Array.from(document.querySelectorAll('.cat-card img')).slice(0, 8);
-        if (homeIcons.length > 0) pending = pending.concat(homeIcons);
-
-        if (pending.length === 0) {
-            targetPercent = 100;
-            return;
-        }
-
-        var total = pending.length;
-        var loaded = 0;
-        function onOneHomeDone() {
-            loaded++;
-            var ratio = loaded / total;
-            targetPercent = Math.max(targetPercent, Math.round(60 + ratio * 40));
-            if (loaded >= total) {
-                targetPercent = 100;
-            }
-        }
-
-        pending.forEach(function(img) {
-            if (img.complete) {
-                onOneHomeDone();
-            } else {
-                img.addEventListener('load', onOneHomeDone, { once: true });
-                img.addEventListener('error', onOneHomeDone, { once: true });
-            }
-        });
-    }
-
-    function onDomReady() {
-        targetPercent = Math.max(targetPercent, 45);
-        if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(function() {
-                targetPercent = Math.max(targetPercent, 60);
-            }).catch(function() {});
-        }
-
-        if (isLibrary) {
-            monitorLibraryAssets();
-        } else {
-            monitorHomeAssets();
-        }
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', onDomReady, { once: true });
-    } else {
-        onDomReady();
-    }
-
-    window.addEventListener('pureera:grid-rendered', function() {
-        if (isLibrary || window.location.hash.indexOf('/library') !== -1) {
-            monitorLibraryAssets();
-        }
+        pathEl.style.strokeDasharray = String(len);
+        pathEl.style.strokeDashoffset = String(len);
+        return len;
     });
 
-    window.addEventListener('load', function() {
-        targetPercent = 100;
-    }, { once: true });
-
-    // Safety timeout: prevent freeze on very slow mobile networks
-    setTimeout(function() {
-        if (!isDismissed) {
-            targetPercent = 100;
+    var accentLengths = accentStrokes.map(function(pathEl) {
+        var len = 120;
+        try {
+            len = Math.max(1, pathEl.getTotalLength());
+        } catch (e) {
+            len = 120;
         }
-    }, 1800);
+        pathEl.style.strokeDasharray = String(len);
+        pathEl.style.strokeDashoffset = String(len);
+        return len;
+    });
 
-    function animateProgress(time) {
-        if (isDismissed) return;
-
-        var dt = Math.min(40, time - lastTime);
-        lastTime = time;
-
-        var elapsed = time - startTime;
-        if (elapsed >= 1500) {
-            targetPercent = 100;
+    function runLogoAnimation(durationMs, onReadyToCheck) {
+        var startTime = performance.now();
+        var total = letters.length || 1;
+        function step(now) {
+            var t = Math.min(1, (now - startTime) / durationMs);
+            for (var i = 0; i < letters.length; i++) {
+                var startRatio = (i / total) * 0.42;
+                var localT = Math.max(0, Math.min(1, (t - startRatio) / (1 - startRatio)));
+                var eased = 1 - Math.pow(1 - localT, 3);
+                letters[i].style.strokeDashoffset = String(lengths[i] * (1 - eased));
+            }
+            if (t < 1) {
+                rafId = requestAnimationFrame(step);
+            } else if (onReadyToCheck) {
+                onReadyToCheck();
+            }
         }
-        var naturalCreep = Math.min(88, (elapsed / 1400) * 88);
-        var effectiveTarget = Math.max(targetPercent, naturalCreep);
-
-        var delta = effectiveTarget - currentPercent;
-        if (delta > 0) {
-            var speed = effectiveTarget >= 100 ? Math.max(4.5, delta * 0.45) : Math.max(0.8, delta * 0.2);
-            currentPercent = Math.min(effectiveTarget, currentPercent + speed * (dt / 16));
-        }
-
-        renderProgress(currentPercent);
-
-        if (currentPercent >= 98 && targetPercent >= 100 && elapsed >= 380) {
-            renderProgress(100);
-            dismissPreloader();
-            return;
-        }
-
-        rafId = requestAnimationFrame(animateProgress);
+        rafId = requestAnimationFrame(step);
     }
 
-    rafId = requestAnimationFrame(animateProgress);
+    function runAccentDraw(durationMs) {
+        var startTime = performance.now();
+        function step(now) {
+            var t = Math.min(1, (now - startTime) / durationMs);
+            var eased = 1 - Math.pow(1 - t, 3);
+            for (var i = 0; i < accentStrokes.length; i++) {
+                accentStrokes[i].style.strokeDashoffset = String(accentLengths[i] * (1 - eased));
+            }
+            if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+    }
 
     function dismissPreloader() {
         if (isDismissed) return;
         isDismissed = true;
         if (rafId) cancelAnimationFrame(rafId);
-        renderProgress(100);
 
         document.documentElement.classList.remove('pureera-loading');
         document.body.classList.remove('pureera-loading');
@@ -351,7 +327,7 @@
         document.body.classList.add('pureera-loaded');
 
         preloader.style.pointerEvents = 'none';
-        preloader.classList.add('loaded');
+        preloader.classList.add('is-dismissing');
 
         document.querySelectorAll('.reveal').forEach(function(el) {
             var rect = el.getBoundingClientRect();
@@ -363,10 +339,51 @@
         setTimeout(function() {
             preloader.style.visibility = 'hidden';
             preloader.style.display = 'none';
-        }, 400);
+        }, 800);
     }
 
-    // Expose transition helper for internal navigation to library
+    function tryDismiss() {
+        if (!isDismissed && minElapsed && assetsReady) {
+            dismissPreloader();
+        }
+    }
+
+    requestAnimationFrame(function() {
+        logoWraps.forEach(function(el) { el.classList.add('is-popped'); });
+        runLogoAnimation(1650);
+    });
+    setTimeout(function() {
+        letters.forEach(function(el) { el.classList.add('is-filled'); });
+        auras.forEach(function(el) { el.classList.add('is-visible'); });
+    }, 1320);
+    setTimeout(function() {
+        accents.forEach(function(el) { el.classList.add('is-visible'); });
+        runAccentDraw(920);
+    }, 1520);
+    setTimeout(function() {
+        hearts.forEach(function(el) { el.classList.add('is-visible'); });
+    }, 1950);
+    setTimeout(function() {
+        minElapsed = true;
+        tryDismiss();
+    }, 2900);
+
+    if (!assetsReady) {
+        window.addEventListener('load', function() {
+            assetsReady = true;
+            tryDismiss();
+        }, { once: true });
+    }
+
+    setTimeout(function() {
+        letters.forEach(function(el) { el.classList.add('is-filled'); });
+        accents.forEach(function(el) { el.classList.add('is-visible'); });
+        hearts.forEach(function(el) { el.classList.add('is-visible'); });
+        minElapsed = true;
+        assetsReady = true;
+        tryDismiss();
+    }, 4500);
+
     window.PureEraPreloader = {
         triggerTransition: function(onHalfway, onComplete) {
             if (!preloader) {
@@ -377,43 +394,34 @@
             preloader.style.display = 'flex';
             preloader.style.visibility = 'visible';
             preloader.style.pointerEvents = 'all';
-            preloader.classList.remove('loaded');
+            preloader.classList.remove('is-dismissing', 'loaded');
             document.documentElement.classList.add('pureera-loading');
             document.body.classList.add('pureera-loading');
+            letters.forEach(function(el, i) {
+                el.classList.remove('is-filled');
+                el.style.strokeDashoffset = String(lengths[i]);
+            });
+            accents.forEach(function(el) { el.classList.remove('is-visible'); });
 
-            var val = 0;
-            renderProgress(0);
-            var halfFired = false;
-            var t0 = performance.now();
+            setTimeout(function() {
+                if (onHalfway) onHalfway();
+            }, 220);
 
-            function step(now) {
-                var progress = Math.min(1, (now - t0) / 360);
-                val = Math.round(progress * 100);
-                renderProgress(val);
-
-                if (progress >= 0.5 && !halfFired) {
-                    halfFired = true;
-                    if (onHalfway) onHalfway();
-                }
-
-                if (progress < 1) {
-                    requestAnimationFrame(step);
-                } else {
-                    renderProgress(100);
+            runLogoAnimation(340, function() {
+                letters.forEach(function(el) { el.classList.add('is-filled'); });
+                accents.forEach(function(el) { el.classList.add('is-visible'); });
+                setTimeout(function() {
+                    preloader.classList.add('is-dismissing');
+                    document.documentElement.classList.remove('pureera-loading');
+                    document.body.classList.remove('pureera-loading');
                     setTimeout(function() {
-                        preloader.classList.add('loaded');
-                        document.documentElement.classList.remove('pureera-loading');
-                        document.body.classList.remove('pureera-loading');
-                        setTimeout(function() {
-                            preloader.style.visibility = 'hidden';
-                            preloader.style.display = 'none';
-                            preloader.style.pointerEvents = 'none';
-                            if (onComplete) onComplete();
-                        }, 320);
-                    }, 60);
-                }
-            }
-            requestAnimationFrame(step);
+                        preloader.style.visibility = 'hidden';
+                        preloader.style.display = 'none';
+                        preloader.style.pointerEvents = 'none';
+                        if (onComplete) onComplete();
+                    }, 360);
+                }, 140);
+            });
         }
     };
 
@@ -425,7 +433,7 @@
             document.documentElement.classList.add('pureera-loaded');
             document.body.classList.add('pureera-loaded');
             if (preloader) {
-                preloader.classList.add('loaded');
+                preloader.classList.add('is-dismissing');
                 preloader.style.display = 'none';
                 preloader.style.visibility = 'hidden';
             }
@@ -446,16 +454,16 @@
 <!-- ============================= HEADER ============================= -->
 <header class="site-header">
   <div class="wrap">
-    <a href="../index.php" class="brand" aria-label="PureEra home" title="Back to Pure Era Store">
+    <a href="/" class="brand" aria-label="PureEra home" title="Back to Pure Era Home">
       <img class="brand-logo brand-logo-header" src="assets/pure-era-logo.png" alt="Pure Era — For You">
     </a>
 
     <nav class="main-nav" id="mainNav">
-      <a href="../index.php">← Store Home</a>
-      <a href="../shop.php">Shop Spices</a>
+      <a href="/">← Store Home</a>
+      <a href="/shop">Shop Spices</a>
       <a href="#/" data-nav="home">CookBook</a>
       <a href="#/library" data-nav="library">All Recipes</a>
-      <a href="../about.php">About</a>
+      <a href="/about">About</a>
     </nav>
 
     <div class="header-actions">
