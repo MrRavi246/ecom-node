@@ -218,6 +218,36 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, reels]);
 
+  function isMobileViewport() {
+    return typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches;
+  }
+
+  function getCenteredLeftForCard(el: HTMLDivElement, card: HTMLElement) {
+    const cardLeftInScroll =
+      card.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+    return cardLeftInScroll - (el.clientWidth - card.offsetWidth) / 2;
+  }
+
+  function findNearestCardIndex(el: HTMLDivElement, baseLeft: number) {
+    const track = el.firstElementChild as HTMLElement | null;
+    if (!track || track.children.length === 0) return reels.length;
+    const elRectLeft = el.getBoundingClientRect().left;
+    const viewportCenterInScroll = baseLeft + el.clientWidth / 2;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < track.children.length; i += 1) {
+      const card = track.children[i] as HTMLElement;
+      const cardCenter =
+        card.getBoundingClientRect().left - elRectLeft + el.scrollLeft + card.offsetWidth / 2;
+      const dist = Math.abs(cardCenter - viewportCenterInScroll);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
   function getLoopMetrics(el: HTMLDivElement) {
     const track = el.firstElementChild as HTMLElement | null;
     if (!track || reels.length === 0) return null;
@@ -227,7 +257,7 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
     const loopSpan = secondCopy.offsetLeft - firstCopy.offsetLeft;
     const secondCard = track.children[1] as HTMLElement | undefined;
     const cardStep = secondCard ? secondCard.offsetLeft - firstCopy.offsetLeft : 304;
-    return loopSpan > 0 ? { loopSpan, cardStep } : null;
+    return loopSpan > 0 ? { loopSpan, cardStep, secondCopy, track } : null;
   }
 
   function jumpInstant(el: HTMLDivElement, left: number) {
@@ -244,15 +274,38 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
     const initScroll = () => {
       const metrics = getLoopMetrics(el);
       if (metrics) {
-        jumpInstant(el, metrics.loopSpan);
-        virtualTargetLeftRef.current = metrics.loopSpan;
+        const target = isMobileViewport()
+          ? getCenteredLeftForCard(el, metrics.secondCopy)
+          : metrics.loopSpan;
+        jumpInstant(el, target);
+        virtualTargetLeftRef.current = target;
       }
     };
     initScroll();
     const rafId = window.requestAnimationFrame(initScroll);
 
+    let resizeRaf = 0;
+    const onResize = () => {
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        const metrics = getLoopMetrics(el);
+        if (!metrics || !isMobileViewport()) return;
+        const nearestIdx = findNearestCardIndex(el, el.scrollLeft);
+        const card = metrics.track.children[nearestIdx] as HTMLElement | undefined;
+        if (card) {
+          const centered = getCenteredLeftForCard(el, card);
+          jumpInstant(el, centered);
+          virtualTargetLeftRef.current = centered;
+        }
+      });
+    };
+    window.addEventListener("resize", onResize);
+
     return () => {
       window.cancelAnimationFrame(rafId);
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      window.removeEventListener("resize", onResize);
       if (scrollSettleTimerRef.current !== null) {
         window.clearTimeout(scrollSettleTimerRef.current);
       }
@@ -329,6 +382,25 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
       now < programmaticScrollUntilRef.current && virtualTargetLeftRef.current !== null
         ? virtualTargetLeftRef.current
         : el.scrollLeft;
+
+    if (isMobileViewport()) {
+      let nextIdx = findNearestCardIndex(el, baseLeft) + direction;
+      if (nextIdx < reels.length) {
+        jumpInstant(el, el.scrollLeft + metrics.loopSpan);
+        nextIdx += reels.length;
+      } else if (nextIdx >= reels.length * 2) {
+        jumpInstant(el, el.scrollLeft - metrics.loopSpan);
+        nextIdx -= reels.length;
+      }
+      const targetCard = metrics.track.children[nextIdx] as HTMLElement | undefined;
+      if (targetCard) {
+        const centeredLeft = getCenteredLeftForCard(el, targetCard);
+        virtualTargetLeftRef.current = centeredLeft;
+        programmaticScrollUntilRef.current = now + 420;
+        el.scrollTo({ left: centeredLeft, behavior: "smooth" });
+        return;
+      }
+    }
 
     let currentLeft = el.scrollLeft;
     let targetLeft = baseLeft + direction * metrics.cardStep;
@@ -646,7 +718,10 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
                   href="/cart"
                   className="reel-modal-top-cart"
                   aria-label="Go to Cart"
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveIndex(null);
+                  }}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <circle cx="9" cy="21" r="1" />
@@ -743,7 +818,11 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
 
               <div className="reel-modal-product-col">
                 <div className="modal-product-header-split">
-                  <Link href={`/product/${activeReel.productId}`} className="modal-product-img-wrap">
+                  <Link
+                    href={`/product/${activeReel.productId}`}
+                    className="modal-product-img-wrap"
+                    onClick={() => setActiveIndex(null)}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={displayImageSrc}
@@ -754,7 +833,11 @@ export function CustomerReelsClient({ reels }: { reels: ReelCardItem[] }) {
 
                   <div className="modal-product-info-col">
                     <div className="modal-product-title-row">
-                      <Link href={`/product/${activeReel.productId}`} className="modal-product-title">
+                      <Link
+                        href={`/product/${activeReel.productId}`}
+                        className="modal-product-title"
+                        onClick={() => setActiveIndex(null)}
+                      >
                         {activeReel.fullName}
                       </Link>
                     </div>

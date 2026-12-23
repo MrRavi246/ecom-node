@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Nunito, Oswald, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { Preloader } from "@/components/storefront/Preloader";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -64,7 +65,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* eslint-disable-next-line @next/next/no-css-tags -- Keep the legacy stylesheet globally loaded. */}
         <link rel="stylesheet" href="/assets/css/storefront.css" />
       </head>
-      <body>{children}</body>
+      <body>
+        <Preloader />
+        {children}
+      </body>
     </html>
   );
 }

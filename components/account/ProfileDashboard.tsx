@@ -567,21 +567,37 @@ export function ProfileDashboard({
                           </div>
                         </header>
                         <div className="oh-items-thumb-row">
-                          {order.order_items.map((item, index) => (
-                            <div className="oh-item-preview" key={`${order.id}-${index}`}>
-                              <Image
-                                src={storefrontImagePath(item.image_path)}
-                                alt={item.product_name}
-                                width={64}
-                                height={64}
-                                loading="lazy"
-                              />
-                              <div className="oh-item-details">
-                                <h4>{item.product_name}</h4>
-                                <span>Qty: {item.quantity ?? 1} · {rupees(item.price)}</span>
+                          {order.order_items.map((item, index) => {
+                            const content = (
+                              <>
+                                <Image
+                                  src={storefrontImagePath(item.image_path)}
+                                  alt={item.product_name}
+                                  width={64}
+                                  height={64}
+                                  loading="lazy"
+                                />
+                                <div className="oh-item-details">
+                                  <h4>{item.product_name}</h4>
+                                  <span>Qty: {item.quantity ?? 1} · {rupees(item.price)}</span>
+                                </div>
+                              </>
+                            );
+                            return item.productId ? (
+                              <Link
+                                href={`/product/${item.productId}`}
+                                className="oh-item-preview"
+                                style={{ textDecoration: "none", color: "inherit" }}
+                                key={`${order.id}-${index}`}
+                              >
+                                {content}
+                              </Link>
+                            ) : (
+                              <div className="oh-item-preview" key={`${order.id}-${index}`}>
+                                {content}
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                         <TrackingSteps status={shipment?.shipment_status ?? order.status} />
                         <footer className="oh-footer-actions">

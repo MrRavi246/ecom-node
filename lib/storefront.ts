@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { matchProductByHint } from "@/lib/product-matching";
 
 const REVALIDATE_SECONDS = 120;
 const CACHE_LIFE = {
@@ -119,24 +120,8 @@ export async function getHomepageData() {
   cacheLife(CACHE_LIFE);
   cacheTag("storefront-home", "catalog", "blogs");
 
-  const [products, recipes] = await Promise.all([
-    prisma.products.findMany({
-      orderBy: { id: "desc" },
-      take: 8,
-      select: {
-        id: true,
-        name: true,
-        category: true,
-        price: true,
-        original_price: true,
-        badge: true,
-        image_url: true,
-        gallery_images: true,
-        rating: true,
-        reviews_count: true,
-        stock_status: true,
-      },
-    }),
+  const [allProducts, recipes] = await Promise.all([
+    getCatalogProducts(),
     prisma.blogs.findMany({
       where: { status: "published", category: "Recipes & Pairings" },
       orderBy: { id: "desc" },
@@ -158,7 +143,8 @@ export async function getHomepageData() {
   ]);
 
   return {
-    products: products.map(toCatalogProduct),
+    products: allProducts.slice(0, 8),
+    allProducts,
     recipes: recipes.map(
       (recipe): BlogCard => ({
         id: recipe.id,
@@ -476,6 +462,7 @@ export async function getBlogDetails(slug: string) {
       meta_title: true,
       meta_description: true,
       category: true,
+      spice_tag: true,
       excerpt: true,
       content: true,
       author: true,
@@ -722,9 +709,7 @@ export async function getCustomerReels() {
     },
   });
   const matched = reelDefinitions.flatMap((definition) => {
-    const product = products.find((candidate) =>
-      candidate.name.toLowerCase().includes(definition.match.toLowerCase()),
-    );
+    const product = matchProductByHint(products, definition.match);
     return product ? [{ definition, product }] : [];
   });
   const productIds = [...new Set(matched.map(({ product }) => product.id))];

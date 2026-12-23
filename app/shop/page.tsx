@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogFilters } from "@/components/storefront/CatalogFilters";
 import { JsonLd } from "@/components/storefront/JsonLd";
 import { SiteFrame } from "@/components/storefront/SiteFrame";
+import { matchProductByHint } from "@/lib/product-matching";
 import { getCatalogProducts } from "@/lib/storefront";
 import { storefrontImagePath } from "@/lib/storefront-images";
 
@@ -167,28 +169,35 @@ async function ShopContent() {
           <div className="shop-sachets-stage">
             <div className="sachets-ground-shadow" />
             <div className="sachets-fan-cluster" id="sachetsCluster">
-              {SACHET_CARDS.map((card) => (
-                <div
-                  className={`sachet-card sachet-pos-${card.pos}`}
-                  role="img"
-                  aria-label={`${card.label} Sachet`}
-                  key={card.pos}
-                >
-                  <Image
-                    src={card.src}
-                    alt={`${card.label} Sachet`}
-                    width={428}
-                    height={588}
-                    priority={card.pos <= 2}
-                    fetchPriority={card.pos === 1 ? "high" : undefined}
-                    sizes="(max-width: 768px) 45vw, 240px"
-                  />
-                  <div className="sachet-tag">
-                    <span className="tag-dot" style={{ background: card.dot }} />
-                    <span>{card.label}</span>
-                  </div>
-                </div>
-              ))}
+              {SACHET_CARDS.map((card) => {
+                const matchedProduct = matchProductByHint(products, card.label);
+                const href = matchedProduct
+                  ? `/product/${matchedProduct.id}`
+                  : `/shop?search=${encodeURIComponent(card.label)}`;
+                return (
+                  <Link
+                    href={href}
+                    className={`sachet-card sachet-pos-${card.pos}`}
+                    style={{ textDecoration: "none" }}
+                    aria-label={`View ${matchedProduct?.name ?? card.label}`}
+                    key={card.pos}
+                  >
+                    <Image
+                      src={card.src}
+                      alt={`${card.label} Sachet`}
+                      width={428}
+                      height={588}
+                      priority={card.pos <= 2}
+                      fetchPriority={card.pos === 1 ? "high" : undefined}
+                      sizes="(max-width: 768px) 45vw, 240px"
+                    />
+                    <div className="sachet-tag">
+                      <span className="tag-dot" style={{ background: card.dot }} />
+                      <span>{card.label}</span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
 

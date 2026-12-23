@@ -1679,6 +1679,14 @@
 
 
 /* Customer Reels Track & Cards from php/includes/customer_reels.php */
+.customer-reels-section {
+  padding: 46px 16px 26px !important;
+}
+
+.reels-header {
+  margin-bottom: 24px !important;
+}
+
 .reels-slider-wrapper {
   position: relative;
   width: 100%;
@@ -1696,7 +1704,7 @@
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
   display: block !important;
-  padding: 14px 10px 32px !important;
+  padding: 8px 10px 8px !important;
 }
 
 .reels-track-container::-webkit-scrollbar {
@@ -1712,7 +1720,6 @@
   width: max-content !important;
   margin: 0 !important;
   padding: 0 40px !important;
-  scroll-snap-type: x mandatory;
   transform: none !important;
 }
 
@@ -1725,14 +1732,27 @@
   cursor: pointer;
   background-color: #1a241e !important;
   background: #1a241e !important;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
-  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.3s ease;
+  box-shadow: none !important;
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
   user-select: none;
 }
 
 .reel-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.22);
+  transform: translateY(-4px);
+  box-shadow: none !important;
+}
+
+.reel-card:hover .reel-product-pill,
+.reel-product-pill {
+  box-shadow: none !important;
+}
+
+.reels-nav-btn {
+  box-shadow: none !important;
+}
+
+.recently-viewed-section {
+  padding: 42px 24px 56px !important;
 }
 
 .reel-media {
@@ -1771,18 +1791,34 @@
 }
 
 @media (max-width: 768px) {
+  .recently-viewed-section {
+    padding: 32px 16px 42px !important;
+  }
+  .customer-reels-section {
+    padding: 32px 0 18px !important;
+  }
+  .reels-header {
+    padding: 0 14px;
+    margin-bottom: 18px !important;
+  }
+  .reels-slider-wrapper {
+    padding: 0 !important;
+  }
   .reels-track-container {
-    padding: 10px 0 24px !important;
+    padding: 6px 0 !important;
+    scroll-snap-type: x mandatory;
   }
   .reels-track {
     gap: 16px !important;
-    padding: 0 20px !important;
+    padding: 0 !important;
   }
   .reel-card {
     flex: 0 0 72vw !important;
     width: 72vw !important;
     max-width: 280px !important;
     border-radius: 20px;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
   }
   .reel-media {
     height: 400px;
@@ -1791,6 +1827,9 @@
 }
 
 @media (max-width: 480px) {
+  .customer-reels-section {
+    padding: 28px 0 14px !important;
+  }
   .reel-card {
     flex: 0 0 76vw !important;
     width: 76vw !important;
@@ -1801,6 +1840,82 @@
   }
 }
 
+/* Consistent compact vertical spacing across all storefront sections */
+.feature-showcase-section {
+  padding: 56px 0 0 !important;
+}
+
+.flavor-showcase-section {
+  padding: 42px 28px !important;
+}
+
+.discover-more-section {
+  padding: 48px 24px 96px !important;
+}
+
+.shop-cta-section {
+  margin: 24px auto 40px !important;
+  padding: 36px 24px !important;
+}
+
+.about-story-section,
+.about-mission-section,
+.about-makers-section {
+  padding: 44px 24px !important;
+}
+
+.color-spec-tiles-section {
+  margin: 28px auto 40px !important;
+  padding: 0 24px !important;
+}
+
+@media (max-width: 768px) {
+  .feature-showcase-section {
+    padding: 36px 0 0 !important;
+  }
+  .flavor-showcase-section {
+    padding: 30px 18px !important;
+  }
+  .discover-more-section {
+    padding: 36px 16px 84px !important;
+  }
+  .shop-cta-section {
+    margin: 18px auto 28px !important;
+    padding: 28px 16px !important;
+  }
+  .about-story-section,
+  .about-mission-section,
+  .about-makers-section {
+    padding: 32px 16px !important;
+  }
+  .color-spec-tiles-section {
+    margin: 20px auto 28px !important;
+    padding: 0 16px !important;
+  }
+}
+
+/* Keep CTA & partner buttons in their original color on hover (no white flash) */
+.distributor-card-highlight .btn-distributor-apply:hover,
+.distributor-card-highlight .btn-distributor-apply:focus-visible {
+  background: #e2e870 !important;
+  background-color: #e2e870 !important;
+  color: #1a241e !important;
+  border-color: #e2e870 !important;
+}
+
+.btn-cta-action:hover,
+.btn-cta-action:focus-visible,
+.btn-add-to-cart:hover,
+.btn-add-to-cart:focus-visible {
+  background-color: #e2e870 !important;
+  color: #1a241e !important;
+}
+
+.btn-express:hover,
+.btn-express:focus-visible {
+  background-color: #00703c !important;
+  color: #ffffff !important;
+}
 
 /* Blog listing card image sizing fix */
 .article-img-box img {
@@ -4951,8 +5066,11 @@ body.pureera-loaded {
   height: 100%;
   height: 100dvh;
   margin: 0;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  padding:
+    max(env(safe-area-inset-top, 0px), 16px)
+    max(env(safe-area-inset-right, 0px), 16px)
+    max(env(safe-area-inset-bottom, 0px), 16px)
+    max(env(safe-area-inset-left, 0px), 16px);
   box-sizing: border-box;
   z-index: 99999999;
   display: flex;
@@ -4965,14 +5083,14 @@ body.pureera-loaded {
   -webkit-user-select: none;
   touch-action: none;
   transition:
-    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 0.75s cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 0.75s cubic-bezier(0.25, 0.1, 0.25, 1);
   will-change: opacity, transform;
 }
 
 .pureera-intro-preloader.is-dismissing {
   opacity: 0 !important;
-  transform: scale(1.02) !important;
+  transform: scale(1.015) !important;
   pointer-events: none !important;
 }
 
@@ -4981,48 +5099,38 @@ body.pureera-loaded {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  max-width: 88vw;
-  width: 440px;
+  width: min(clamp(300px, 38vw, 480px), 84vw, calc(66dvh * 2.646));
+  max-width: 100%;
+  margin: 0 auto;
   position: relative;
   z-index: 2;
 }
 
 .pureera-preloader-logo-wrap {
   width: 100%;
-  max-width: 440px;
   height: auto;
-  opacity: 0;
-  transform: scale(0.86);
-  will-change: opacity, transform;
-  transition:
-    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.pureera-preloader-logo-wrap.is-popped {
-  opacity: 1;
-  transform: scale(1);
 }
 
 .pureera-preloader-svg {
   width: 100%;
   height: auto;
+  aspect-ratio: 512 / 193.5;
   display: block;
   overflow: visible;
-  transform: translateZ(0);
 }
 
 .pureera-anim-letter {
   stroke: url(#pureeraStrokeGrad);
-  stroke-width: 3.5px;
+  stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-dasharray: 1.04;
+  stroke-dashoffset: 1.04;
   fill: #ffffff;
   fill-opacity: 0;
-  will-change: stroke-dashoffset, fill-opacity, stroke-width;
-  transition:
-    fill-opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    stroke-width 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  animation:
+    pureera-draw-stroke 1.45s cubic-bezier(0.37, 0, 0.63, 1) var(--pe-delay, 0s) forwards,
+    pureera-fill-letter 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--pe-delay, 0s) + 0.95s) forwards;
 }
 
 .pureera-anim-letter.is-gold {
@@ -5030,91 +5138,100 @@ body.pureera-loaded {
   fill: #e5bc46;
 }
 
-.pureera-anim-letter.is-filled {
-  fill-opacity: 1 !important;
-  stroke-width: 0 !important;
+.pureera-anim-letter.is-vine {
+  stroke-width: 1.45;
+  animation:
+    pureera-draw-stroke 1.85s cubic-bezier(0.37, 0, 0.63, 1) var(--pe-delay, 0.48s) forwards,
+    pureera-fill-letter 0.75s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--pe-delay, 0.48s) + 1.2s) forwards;
 }
 
-.pureera-preloader-accent {
-  opacity: 0;
-  transition: opacity 0.78s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.pureera-preloader-accent.is-visible {
-  opacity: 1 !important;
+.pureera-anim-sub {
+  stroke: #f1f5f9;
+  stroke-width: 0.95;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1.04;
+  stroke-dashoffset: 1.04;
+  fill: #f1f5f9;
+  fill-opacity: 0;
+  animation:
+    pureera-draw-stroke 1.15s cubic-bezier(0.37, 0, 0.63, 1) var(--pe-delay, 0.62s) forwards,
+    pureera-fill-letter 0.65s cubic-bezier(0.25, 0.1, 0.25, 1) calc(var(--pe-delay, 0.62s) + 0.72s) forwards;
 }
 
 .pureera-preloader-heart {
+  fill: #dc2626;
+  fill-opacity: 0;
+  stroke: #ef4444;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1.04;
+  stroke-dashoffset: 1.04;
   transform-box: fill-box;
   transform-origin: center;
-  opacity: 0;
-  transform: scale(0.55);
+  animation:
+    pureera-draw-stroke 0.9s cubic-bezier(0.37, 0, 0.63, 1) 1.2s forwards,
+    pureera-fill-letter 0.55s cubic-bezier(0.25, 0.1, 0.25, 1) 1.85s forwards,
+    pureera-heart-bloom 0.65s cubic-bezier(0.22, 1, 0.36, 1) 1.85s forwards;
 }
 
-.pureera-preloader-heart.is-visible {
-  animation: pureera-heart-beat 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes pureera-draw-stroke {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
-@keyframes pureera-heart-beat {
+@keyframes pureera-fill-letter {
+  to {
+    fill-opacity: 1;
+    stroke-opacity: 0;
+  }
+}
+
+@keyframes pureera-heart-bloom {
   0% {
-    opacity: 0;
-    transform: scale(0.5);
+    transform: scale(0.92);
   }
-  45% {
-    opacity: 1;
-    transform: scale(1.18);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(0.95);
-  }
-  85% {
-    opacity: 1;
-    transform: scale(1.07);
+  55% {
+    transform: scale(1.08);
   }
   100% {
-    opacity: 1;
     transform: scale(1);
   }
 }
 
-.pureera-preloader-aura {
-  position: absolute;
-  width: 340px;
-  height: 180px;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(229, 188, 70, 0.16) 0%,
-    rgba(16, 185, 129, 0.1) 45%,
-    transparent 75%
-  );
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(0.85);
-  transition:
-    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-  z-index: 0;
-}
-
-.pureera-preloader-aura.is-visible {
-  opacity: 1;
-  transform: scale(1.05);
-}
-
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .pureera-preloader-content {
-    width: min(310px, 84vw);
-    margin: 0 auto;
+    width: min(clamp(240px, 76vw, 380px), 86vw, calc(66dvh * 2.646));
   }
+}
 
-  .pureera-preloader-logo-wrap {
-    max-width: 100%;
-    margin: 0 auto;
+@media (max-width: 480px) {
+  .pureera-preloader-content {
+    width: min(clamp(220px, 82vw, 320px), 88vw, calc(64dvh * 2.646));
   }
 
   .pureera-anim-letter {
-    stroke-width: 4.2px;
+    stroke-width: 1.9;
+  }
+
+  .pureera-anim-letter.is-vine {
+    stroke-width: 1.65;
+  }
+
+  .pureera-anim-sub {
+    stroke-width: 1.1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pureera-anim-letter,
+  .pureera-anim-sub,
+  .pureera-preloader-heart {
+    animation: none !important;
+    stroke-dashoffset: 0;
+    stroke-opacity: 0;
+    fill-opacity: 1;
   }
 }

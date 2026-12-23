@@ -11,11 +11,13 @@ import { ProductGallery } from "@/components/storefront/ProductGallery";
 import { ReviewSubmission } from "@/components/storefront/ReviewSubmission";
 import { SiteFrame } from "@/components/storefront/SiteFrame";
 import {
+  getCatalogProducts,
   getProductDetails,
   getProductReviews,
   getRelatedProducts,
   getSchemaPriceValidUntil,
 } from "@/lib/storefront";
+import { matchProductByHint } from "@/lib/product-matching";
 import {
   absoluteStorefrontImageUrl,
   storefrontImagePath,
@@ -75,11 +77,38 @@ async function ProductPageContent({ params }: RouteProps) {
   const product = await productFromParams(params);
   if (!product) notFound();
 
-  const [reviews, related, priceValidUntil] = await Promise.all([
+  const [reviews, related, catalogProducts, priceValidUntil] = await Promise.all([
     getProductReviews(product.id),
     getRelatedProducts(product.id),
+    getCatalogProducts(),
     getSchemaPriceValidUntil(),
   ]);
+  const spotlightJars = [
+    {
+      label: "Peri Peri Seasoning",
+      image: "/assets/images/hero%20img/5.webp",
+      fallbackId: 7,
+      className: "jar-link",
+      alt: "Pure Era Peri Peri",
+    },
+    {
+      label: "Sab Ka Baap Masala",
+      image: "/assets/images/hero%20img/7.webp",
+      fallbackId: 4,
+      className: "jar-link jar-2-link",
+      alt: "Pure Era Sab Ka Baap Masala",
+    },
+    {
+      label: "Garlic Powder",
+      image: "/assets/images/hero%20img/9.webp",
+      fallbackId: 6,
+      className: "jar-link",
+      alt: "Pure Era Garlic Powder",
+    },
+  ].map((jar) => ({
+    ...jar,
+    id: matchProductByHint(catalogProducts, jar.label, jar.image)?.id ?? jar.fallbackId,
+  }));
   const productUrl = `${siteUrl}/product/${product.id}`;
   const inStock = !product.stockStatus.toLowerCase().includes("out");
   const offers = product.variants.length
@@ -239,34 +268,21 @@ async function ProductPageContent({ params }: RouteProps) {
               </div>
               <div className="spotlight-media">
                 <div className="multi-jar-display">
-                  <Link href="/product/7" className="jar-link" aria-label="Peri Peri Seasoning">
-                    <Image
-                      src="/assets/images/hero%20img/5.webp"
-                      alt="Pure Era Peri Peri"
-                      width={140}
-                      height={190}
-                    />
-                  </Link>
-                  <Link
-                    href="/product/4"
-                    className="jar-link jar-2-link"
-                    aria-label="Sab Ka Baap Masala"
-                  >
-                    <Image
-                      src="/assets/images/hero%20img/7.webp"
-                      alt="Pure Era Sab Ka Baap Masala"
-                      width={140}
-                      height={190}
-                    />
-                  </Link>
-                  <Link href="/product/6" className="jar-link" aria-label="Garlic Powder">
-                    <Image
-                      src="/assets/images/hero%20img/9.webp"
-                      alt="Pure Era Garlic Powder"
-                      width={140}
-                      height={190}
-                    />
-                  </Link>
+                  {spotlightJars.map((jar) => (
+                    <Link
+                      key={jar.label}
+                      href={`/product/${jar.id}`}
+                      className={jar.className}
+                      aria-label={jar.label}
+                    >
+                      <Image
+                        src={jar.image}
+                        alt={jar.alt}
+                        width={140}
+                        height={190}
+                      />
+                    </Link>
+                  ))}
                 </div>
               </div>
             </div>
@@ -342,10 +358,10 @@ async function ProductPageContent({ params }: RouteProps) {
                     item.originalPrice && item.originalPrice > item.price
                       ? Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)
                       : 0;
-                  const swatchImages = [
-                    item.image,
-                    related[(idx + 1) % related.length]?.image ?? item.image,
-                    related[(idx + 2) % related.length]?.image ?? item.image,
+                  const swatchProducts = [
+                    item,
+                    related[(idx + 1) % related.length] ?? item,
+                    related[(idx + 2) % related.length] ?? item,
                   ];
                   return (
                     <div className="discover-card" key={item.id}>
@@ -379,15 +395,20 @@ async function ProductPageContent({ params }: RouteProps) {
                           )}
                         </div>
                         <div className="disc-swatches">
-                          {swatchImages.map((swatch, sIdx) => (
-                            <span className="swatch" key={`${item.id}-sw-${sIdx}`}>
+                          {swatchProducts.map((swatchProduct, sIdx) => (
+                            <Link
+                              href={`/product/${swatchProduct.id}`}
+                              className="swatch"
+                              key={`${item.id}-sw-${sIdx}`}
+                              aria-label={`View ${swatchProduct.name}`}
+                            >
                               <Image
-                                src={storefrontImagePath(swatch)}
-                                alt=""
+                                src={storefrontImagePath(swatchProduct.image)}
+                                alt={swatchProduct.name}
                                 width={28}
                                 height={28}
                               />
-                            </span>
+                            </Link>
                           ))}
                         </div>
                       </div>

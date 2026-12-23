@@ -10,6 +10,7 @@ import { JsonLd } from "@/components/storefront/JsonLd";
 import { ProductCard } from "@/components/storefront/ProductCard";
 import { SiteFrame } from "@/components/storefront/SiteFrame";
 import { getHomepageData } from "@/lib/storefront";
+import { matchProductByHint } from "@/lib/product-matching";
 import { organizationSchema } from "@/lib/structured-data";
 import { assetPath, storefrontImagePath } from "@/lib/storefront-images";
 
@@ -92,7 +93,7 @@ export default function Home() {
 
 async function HomeContent() {
   await connection();
-  const { products, recipes } = await getHomepageData();
+  const { products, allProducts, recipes } = await getHomepageData();
   const showcaseItems = [
     {
       image: "assets/images/hero img/peri-peri.webp",
@@ -126,7 +127,7 @@ async function HomeContent() {
           Pure Era — 100% Pure &amp; Natural Seasonings, Spices &amp; Gourmet Herbs
         </h1>
 
-        <HeroSlider />
+        <HeroSlider products={allProducts} />
 
         <section className="feature-showcase-section" id="features">
           <div className="showcase-container">
@@ -148,7 +149,9 @@ async function HomeContent() {
             </div>
             <div className="showcase-center-jars">
               {showcaseItems.map((item) => {
-                const match = products.find((product) => item.match.test(product.name));
+                const match =
+                  matchProductByHint(allProducts, item.match, item.image) ??
+                  matchProductByHint(allProducts, item.name, item.image);
                 const href = match ? `/product/${match.id}` : item.fallbackHref;
                 return (
                   <div className={`jar-wrapper ${item.className}`} key={item.image}>
@@ -208,7 +211,7 @@ async function HomeContent() {
           </div>
         </section>
 
-        <FeaturedFlavorShowcase products={products} />
+        <FeaturedFlavorShowcase products={allProducts} />
 
         <section className="home-cookbook-section" id="cookbook-section">
           <div className="home-cookbook-container">

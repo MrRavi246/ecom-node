@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getLoyaltyTiers } from "@/lib/storefront";
+import { matchProductByHint } from "@/lib/product-matching";
 import { prisma } from "@/lib/prisma";
 
 const ORDER_PAGE_SIZE = 10;
@@ -164,16 +165,18 @@ export async function getCustomerProfileData(
 
   if (!user) throw new Error("Customer account was not found");
 
-  const productIds = [
-    ...new Set(wishlist.flatMap((item) => item.product_id === null ? [] : [item.product_id])),
-  ];
-  const products = productIds.length
+  const shouldLoadProducts = wishlist.length > 0 || orders.length > 0;
+  const products = shouldLoadProducts
     ? await prisma.products.findMany({
-        where: { id: { in: productIds } },
         select: { id: true, name: true, price: true, image_url: true },
       })
     : [];
   const productsById = new Map(products.map((product) => [product.id, product]));
+  const matchableProducts = products.map((product) => ({
+    id: product.id,
+    name: product.name,
+    image: product.image_url,
+  }));
 
   const settingsByKey = new Map(
     settings.map((setting) => [setting.setting_key, setting.setting_value]),
@@ -234,6 +237,8 @@ export async function getCustomerProfileData(
       order_items: order.order_items.map((item) => ({
         ...item,
         price: Number(item.price),
+        productId:
+          matchProductByHint(matchableProducts, item.product_name, item.image_path)?.id ?? null,
       })),
       shipment: order.lorrigo_shipments[0] ?? null,
     })),

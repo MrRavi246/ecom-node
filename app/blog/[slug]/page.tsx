@@ -7,7 +7,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/storefront/JsonLd";
 import { SiteFrame } from "@/components/storefront/SiteFrame";
-import { getBlogDetails } from "@/lib/storefront";
+import { getBlogDetails, getCatalogProducts } from "@/lib/storefront";
+import { matchProductByHint } from "@/lib/product-matching";
 import {
   absoluteStorefrontImageUrl,
   storefrontImagePath,
@@ -113,10 +114,17 @@ export default function BlogPostPage({ params }: RouteProps) {
 
 async function BlogPostContent({ params }: RouteProps) {
   await connection();
-  const result = await postFromParams(params);
+  const [result, catalogProducts] = await Promise.all([
+    postFromParams(params),
+    getCatalogProducts(),
+  ]);
   if (!result) notFound();
 
   const { blog, related } = result;
+  const featuredProduct =
+    (blog.spice_tag ? matchProductByHint(catalogProducts, blog.spice_tag) : undefined) ??
+    matchProductByHint(catalogProducts, blog.title) ??
+    catalogProducts[0];
   const canonical =
     blog.canonical_url || `${siteUrl}/blog/${encodeURIComponent(blog.slug)}`;
   const description = blog.meta_description || excerpt(blog.excerpt);
@@ -231,19 +239,35 @@ async function BlogPostContent({ params }: RouteProps) {
             <aside className="sidebar-sticky-box blog-sidebar">
               <div className="promo-product-card">
                 <span className="promo-badge-tag">PURE &amp; NATURAL</span>
-                <Image
-                  src="/assets/images/hero%20img/1.webp"
-                  alt="Pure Era Red Chilli Flakes"
-                  width={160}
-                  height={190}
-                  loading="lazy"
-                />
-                <h2 className="promo-title">Explore Pure Era Spices</h2>
+                <Link
+                  href={featuredProduct ? `/product/${featuredProduct.id}` : "/shop"}
+                  aria-label={featuredProduct ? `View ${featuredProduct.name}` : "Explore Pure Era Spices"}
+                >
+                  <Image
+                    src={
+                      featuredProduct
+                        ? storefrontImagePath(featuredProduct.image)
+                        : "/assets/images/hero%20img/1.webp"
+                    }
+                    alt={featuredProduct ? `Pure Era ${featuredProduct.name}` : "Pure Era Red Chilli Flakes"}
+                    width={160}
+                    height={190}
+                    loading="lazy"
+                  />
+                </Link>
+                <h2 className="promo-title">
+                  {featuredProduct ? featuredProduct.name.replace(/\s*\([^)]*\)\s*$/, "") : "Explore Pure Era Spices"}
+                </h2>
                 <p className="promo-desc">
-                  Discover clean-label herbs, spices, and signature seasonings.
+                  {featuredProduct
+                    ? `₹${featuredProduct.price.toFixed(0)} • 100% pure, farm-fresh & preservative-free.`
+                    : "Discover clean-label herbs, spices, and signature seasonings."}
                 </p>
-                <Link href="/shop" className="btn-buy-now">
-                  Shop Pure Era
+                <Link
+                  href={featuredProduct ? `/product/${featuredProduct.id}` : "/shop"}
+                  className="btn-buy-now"
+                >
+                  {featuredProduct ? "View Product →" : "Shop Pure Era"}
                 </Link>
               </div>
               {related.length > 0 && (

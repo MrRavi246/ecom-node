@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Preloader } from "../storefront/Preloader";
 
 interface AuthShellProps {
   variant?: "login" | "register" | "recovery";
@@ -12,7 +11,6 @@ export function AuthShell({ variant = "login", children }: AuthShellProps) {
 
   return (
     <div className="auth-page" style={{ minHeight: "100vh" }}>
-      <Preloader />
       <header className="auth-header">
         <Link href="/" className="auth-logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}

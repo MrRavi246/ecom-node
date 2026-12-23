@@ -218,7 +218,12 @@ export function CartClient({
                       <tr className="cart-item-row" key={`${item.productId}:${item.variantId ?? "base"}`}>
                         <td className="product-cell" data-label="Product">
                           <div className="cart-product-info">
-                            <div className="cprod-img-box" style={{ backgroundColor: "#FAF2E8" }}>
+                            <Link
+                              href={`/product/${item.productId}`}
+                              className="cprod-img-box"
+                              style={{ backgroundColor: "#FAF2E8", textDecoration: "none" }}
+                              aria-label={`View ${item.name}`}
+                            >
                               <Image
                                 src={storefrontImagePath(item.imagePath)}
                                 alt={item.name}
@@ -226,7 +231,7 @@ export function CartClient({
                                 height={80}
                                 loading="lazy"
                               />
-                            </div>
+                            </Link>
                             <div className="cprod-details">
                               <h3 className="cprod-name"><Link href={`/product/${item.productId}`}>{item.name}</Link></h3>
                               <span className="cprod-meta">Size: {item.unitSize}</span>
@@ -327,18 +332,32 @@ export function CartClient({
                 <div className="cart-rec-grid">
                   {recommendations.map((product) => (
                     <div className="cart-rec-card" key={product.id}>
-                      <Image
-                        src={storefrontImagePath(product.image)}
-                        alt={product.name}
-                        width={50}
-                        height={50}
-                        loading="lazy"
-                        className="cart-rec-img"
-                      />
-                      <div className="cart-rec-info">
-                        <h4 className="cart-rec-name">{product.name}</h4>
-                        <div className="cart-rec-price">{product.price}</div>
-                      </div>
+                      <Link
+                        href={`/product/${product.id}`}
+                        aria-label={`View ${product.name}`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "inherit",
+                          flex: 1,
+                          minWidth: 0,
+                          textDecoration: "none",
+                          color: "inherit",
+                        }}
+                      >
+                        <Image
+                          src={storefrontImagePath(product.image)}
+                          alt={product.name}
+                          width={50}
+                          height={50}
+                          loading="lazy"
+                          className="cart-rec-img"
+                        />
+                        <div className="cart-rec-info">
+                          <h4 className="cart-rec-name">{product.name}</h4>
+                          <div className="cart-rec-price">{product.price}</div>
+                        </div>
+                      </Link>
                       <button
                         className="btn-cart-rec-add"
                         type="button"

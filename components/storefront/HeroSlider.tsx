@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { matchProductByHint, type MatchableProduct } from "@/lib/product-matching";
 
 interface HeroSlide {
   id: number;
@@ -217,7 +218,7 @@ const SLIDES: HeroSlide[] = [
   },
 ];
 
-export function HeroSlider() {
+export function HeroSlider({ products = [] }: { products?: MatchableProduct[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
@@ -276,6 +277,8 @@ export function HeroSlider() {
       <div id="slider-container">
         {SLIDES.map((slide, idx) => {
           const isActive = idx === activeIndex;
+          const matchedProduct = matchProductByHint(products, slide.flavor, slide.canImage);
+          const targetProductId = matchedProduct?.id ?? slide.productId;
           return (
             <div
               key={slide.id}
@@ -289,7 +292,7 @@ export function HeroSlider() {
               </div>
 
               <div className="slide-can-container">
-                <Link href={`/product/${slide.productId}`} aria-label={`Pure Era ${slide.flavor}`}>
+                <Link href={`/product/${targetProductId}`} aria-label={`Pure Era ${slide.flavor}`}>
                   <Image
                     src={slide.canImage}
                     alt={`Pure Era ${slide.flavor}`}
