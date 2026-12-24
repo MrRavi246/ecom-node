@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { loadEnv } from "../env";
@@ -12,6 +12,13 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/gif",
   "image/avif",
 ]);
+const ALLOWED_FORMATS: Record<string, string> = {
+  jpeg: "jpg",
+  png: "png",
+  webp: "webp",
+  gif: "gif",
+  avif: "avif",
+};
 
 export async function saveValidatedImageBuffer(
   buffer: Buffer,
@@ -28,9 +35,10 @@ export async function saveValidatedImageBuffer(
     throw new Error("Unsupported image type. Allowed: JPEG, PNG, WebP, GIF, AVIF.");
   }
 
-  const image = sharp(buffer, { limitInputPixels: 40_000_000 });
+  const image = sharp(buffer, { limitInputPixels: 40_000_000, failOn: "none" });
   const metadata = await image.metadata();
-  if (!metadata.format || !metadata.width || !metadata.height) {
+  const fallbackExt = metadata.format ? ALLOWED_FORMATS[metadata.format] : undefined;
+  if (!fallbackExt || !metadata.width || !metadata.height) {
     throw new Error("File could not be decoded as a valid image.");
   }
 
@@ -41,13 +49,19 @@ export async function saveValidatedImageBuffer(
   const targetDir = path.join(/*turbopackIgnore: true*/ baseDir, subdir);
   await mkdir(targetDir, { recursive: true });
 
-  const filename = `${randomUUID()}.webp`;
+  let filename = `${randomUUID()}.webp`;
   const targetPath = path.join(targetDir, filename);
 
-  await image
-    .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 85 })
-    .toFile(targetPath);
+  try {
+    await sharp(buffer, { limitInputPixels: 40_000_000, failOn: "none" })
+      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .toFile(targetPath);
+  } catch (err) {
+    console.warn("[upload] sharp WebP conversion failed, saving original image:", err);
+    filename = `${randomUUID()}.${fallbackExt}`;
+    await writeFile(path.join(targetDir, filename), buffer);
+  }
 
   if (env.UPLOAD_DIR) {
     return `/media/uploads/${subdir}/${filename}`;
