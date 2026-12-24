@@ -24,7 +24,13 @@ export function CatalogFilters({ products }: { products: CatalogProduct[] }) {
     return Math.max(500, Math.ceil(max));
   }, [products]);
 
+  const [prevInitialSearch, setPrevInitialSearch] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
+
+  if (initialSearch !== prevInitialSearch) {
+    setPrevInitialSearch(initialSearch);
+    setSearch(initialSearch);
+  }
   const [inStockOnly, setInStockOnly] = useState(true);
   const [includeOutOfStock, setIncludeOutOfStock] = useState(false);
   const [minPrice, setMinPrice] = useState(0);

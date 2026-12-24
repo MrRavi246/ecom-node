@@ -106,12 +106,14 @@ export function ProductForm({ initial }: { initial?: ProductFormInitialData }) {
     setUploading(true);
     setError(null);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("subdir", "products");
       const res = await fetch("/api/admin/upload", {
         method: "POST",
-        body: formData,
+        headers: {
+          "Content-Type": file.type || "application/octet-stream",
+          "x-upload-mime": file.type || "application/octet-stream",
+          "x-upload-subdir": "products",
+        },
+        body: file,
       });
       const data = (await res.json()) as { success?: boolean; url?: string; message?: string };
       if (!res.ok || !data.success || !data.url) {

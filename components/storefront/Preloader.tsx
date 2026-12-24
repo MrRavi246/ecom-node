@@ -1,22 +1,308 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 let initialPreloadDone = false;
+let lastCircleStartMs = 0;
+const INTRO_STORAGE_KEY = "pureera_intro_done";
 
-const MIN_DISPLAY_MS = 2750;
-const MAX_WAIT_MS = 4200;
-const DISMISS_DURATION_MS = 750;
+function isReloadNavigation(): boolean {
+  if (typeof performance === "undefined") return false;
+  const nav = performance.getEntriesByType?.("navigation")?.[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  return nav?.type === "reload";
+}
+
+function hasCompletedSessionIntro(): boolean {
+  if (initialPreloadDone) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(INTRO_STORAGE_KEY) === "1" && !isReloadNavigation();
+  } catch {
+    return false;
+  }
+}
+
+function markSessionIntroDone() {
+  initialPreloadDone = true;
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(INTRO_STORAGE_KEY, "1");
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+const MIN_DISPLAY_MS = 2150;
+const MAX_WAIT_MS = 3400;
+const DISMISS_DURATION_MS = 600;
 
 export function Preloader() {
   const pathname = usePathname();
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  const [visible, setVisible] = useState(() => !initialPreloadDone && !isAdmin);
+  const prevPathRef = useRef(pathname);
+  const circleRef = useRef<SVGCircleElement | null>(null);
+  const pctRef = useRef<HTMLSpanElement | null>(null);
+  const activeCircleStopRef = useRef<(() => void) | null>(null);
+  const markNavigationArrivedRef = useRef<(() => void) | null>(null);
+  const circleActiveRef = useRef(false);
+  const [mode, setMode] = useState<"intro" | "circle">(() =>
+    hasCompletedSessionIntro() ? "circle" : "intro",
+  );
+  const [visible, setVisible] = useState(
+    () =>
+      !isAdmin &&
+      !(
+        hasCompletedSessionIntro() &&
+        typeof performance !== "undefined" &&
+        performance.now() - lastCircleStartMs < 2000
+      ),
+  );
   const [dismissing, setDismissing] = useState(false);
 
+  function startCirclePreloader(options?: { waitForNavigation?: boolean; onDone?: () => void }) {
+    const nowMs = performance.now();
+    if (circleActiveRef.current && nowMs - lastCircleStartMs < 4000) {
+      return activeCircleStopRef.current ?? (() => {});
+    }
+    lastCircleStartMs = nowMs;
+    activeCircleStopRef.current?.();
+    circleActiveRef.current = true;
+    let rafId = 0;
+    let fadeTimer = 0;
+    let hideTimer = 0;
+    let fallbackTimer = 0;
+    let navFallbackTimer = 0;
+    let current = 0;
+    let fontsDone = false;
+    let navigationDone = !options?.waitForNavigation;
+    let windowLoaded = document.readyState === "complete";
+    let finished = false;
+    let settledAt = navigationDone ? performance.now() : 0;
+
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        fontsDone = true;
+      });
+    } else {
+      fontsDone = true;
+    }
+
+    const onLoad = () => {
+      windowLoaded = true;
+    };
+    if (!windowLoaded) {
+      window.addEventListener("load", onLoad, { once: true });
+    }
+
+    if (options?.waitForNavigation) {
+      navFallbackTimer = window.setTimeout(() => {
+        navigationDone = true;
+        if (!settledAt) settledAt = performance.now();
+      }, 3500);
+    }
+
+    fallbackTimer = window.setTimeout(() => {
+      navigationDone = true;
+      windowLoaded = true;
+      fontsDone = true;
+      if (!settledAt) settledAt = performance.now();
+    }, options?.waitForNavigation ? 4500 : 2200);
+
+    markNavigationArrivedRef.current = () => {
+      if (navigationDone) return;
+      navigationDone = true;
+      settledAt = performance.now();
+      window.clearTimeout(navFallbackTimer);
+      // Re-arm fallback relative to when the new route actually mounted
+      window.clearTimeout(fallbackTimer);
+      fallbackTimer = window.setTimeout(() => {
+        windowLoaded = true;
+        fontsDone = true;
+      }, 900);
+    };
+
+    const computeTarget = (now: number): number => {
+      if (!navigationDone) {
+        // While waiting for Next.js route transition, smoothly climb up to 65%
+        return 65;
+      }
+
+      const imgs = Array.from(document.images).filter(
+        (img) => img.loading !== "lazy" && img.getBoundingClientRect().top < window.innerHeight,
+      );
+      const imgsReady = imgs.length === 0 || imgs.every((img) => img.complete);
+
+      const elapsedSinceSettle = settledAt ? now - settledAt : 0;
+
+      if (windowLoaded && fontsDone && imgsReady && elapsedSinceSettle >= 220) {
+        return 100;
+      }
+
+      let score =
+        document.readyState === "complete"
+          ? 45
+          : document.readyState === "interactive"
+            ? 30
+            : 15;
+
+      if (imgs.length > 0) {
+        const loadedImgs = imgs.filter((img) => img.complete).length;
+        score += Math.round((loadedImgs / imgs.length) * 40);
+      } else {
+        score += 40;
+      }
+
+      if (fontsDone) score += 15;
+
+      return Math.min(99, Math.max(12, score));
+    };
+
+    const applyProgress = (pct: number) => {
+      if (circleRef.current) {
+        circleRef.current.style.strokeDashoffset = String(339.29 * (1 - pct / 100));
+      }
+      if (pctRef.current) {
+        pctRef.current.textContent = `${pct}%`;
+      }
+    };
+
+    let lastFrameTime = performance.now();
+
+    const tick = (now: number) => {
+      if (finished) return;
+      const dt = Math.min(48, Math.max(8, now - lastFrameTime));
+      lastFrameTime = now;
+      const target = computeTarget(now);
+      if (current < target) {
+        // Steady, frame-rate-independent increment (~95%/sec max, ~1.5% per 60fps frame)
+        // so the percentage counts up sequentially instead of jumping 20% -> 80%.
+        const maxStep = target === 100 ? dt * 0.11 : dt * 0.075;
+        current = Math.min(target, current + Math.min(maxStep, Math.max(0.35, (target - current) * 0.12)));
+      }
+
+      const rounded = Math.min(100, Math.round(current));
+      applyProgress(rounded);
+
+      if (rounded >= 100 && navigationDone) {
+        finished = true;
+        markNavigationArrivedRef.current = null;
+        // Hold 100% state for 240ms, then fade out over 400ms
+        fadeTimer = window.setTimeout(() => setDismissing(true), 240);
+        hideTimer = window.setTimeout(() => {
+          circleActiveRef.current = false;
+          setVisible(false);
+          setDismissing(false);
+          options?.onDone?.();
+        }, 640);
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(() => {
+      setMode("circle");
+      setDismissing(false);
+      setVisible(true);
+      applyProgress(0);
+      rafId = window.requestAnimationFrame(tick);
+    });
+
+    const stop = () => {
+      finished = true;
+      circleActiveRef.current = false;
+      markNavigationArrivedRef.current = null;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(hideTimer);
+      window.clearTimeout(fallbackTimer);
+      window.clearTimeout(navFallbackTimer);
+      window.removeEventListener("load", onLoad);
+    };
+    activeCircleStopRef.current = stop;
+    return stop;
+  }
+
+  // Show circular preloader immediately on internal non-admin link clicks
   useEffect(() => {
-    if (isAdmin || initialPreloadDone) return;
+    if (isAdmin) return;
+
+    const onDocumentClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const anchor = (event.target as HTMLElement | null)?.closest("a[href]") as
+        | HTMLAnchorElement
+        | null;
+      if (!anchor) return;
+      if (anchor.target && anchor.target !== "_self") return;
+      if (anchor.hasAttribute("download")) return;
+
+      const rawHref = anchor.getAttribute("href") ?? "";
+      if (
+        !rawHref ||
+        rawHref.startsWith("#") ||
+        rawHref.startsWith("mailto:") ||
+        rawHref.startsWith("tel:")
+      ) {
+        return;
+      }
+
+      let url: URL;
+      try {
+        url = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
+      if (url.pathname === pathname && url.search === window.location.search) return;
+
+      markSessionIntroDone();
+      startCirclePreloader({ waitForNavigation: true });
+    };
+
+    document.addEventListener("click", onDocumentClick, true);
+    return () => document.removeEventListener("click", onDocumentClick, true);
+  }, [isAdmin, pathname]);
+
+  // Also trigger circular preloader on programmatic / back-forward route changes
+  useEffect(() => {
+    if (prevPathRef.current === pathname) return;
+    prevPathRef.current = pathname;
+
+    if (isAdmin || !hasCompletedSessionIntro()) return;
+    if (circleActiveRef.current) {
+      markNavigationArrivedRef.current?.();
+      return;
+    }
+    if (performance.now() - lastCircleStartMs < 1500) {
+      return;
+    }
+    startCirclePreloader({ waitForNavigation: false });
+  }, [isAdmin, pathname]);
+
+  useEffect(() => {
+    if (isAdmin) return;
+
+    if (hasCompletedSessionIntro()) {
+      if (performance.now() - lastCircleStartMs < 2000) {
+        return;
+      }
+      return startCirclePreloader();
+    }
 
     let cancelled = false;
     let dismissTimer: number | undefined;
@@ -30,10 +316,10 @@ export function Preloader() {
 
     const tryDismiss = () => {
       if (cancelled || !minElapsed || !assetsReady) return;
+      markSessionIntroDone();
       setDismissing(true);
       hideTimer = window.setTimeout(() => {
         if (!cancelled) {
-          initialPreloadDone = true;
           setVisible(false);
         }
       }, DISMISS_DURATION_MS);
@@ -83,7 +369,55 @@ export function Preloader() {
     };
   }, [isAdmin]);
 
+  // Lock background scroll while preloader is visible on non-admin routes
+  useEffect(() => {
+    if (isAdmin || !visible) return;
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = prevOverflow;
+    };
+  }, [isAdmin, visible]);
+
   if (isAdmin || !visible) return null;
+
+  if (mode === "circle") {
+    return (
+      <div
+        className={`pureera-circle-preloader${dismissing ? " is-dismissing" : ""}`}
+        id="pureera-page-preloader"
+        role="status"
+        aria-label="Loading page"
+      >
+        <div className="pureera-circle-ring-wrap">
+          <svg className="pureera-circle-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle className="pureera-circle-track" cx="60" cy="60" r="54" />
+            <circle
+              ref={circleRef}
+              className="pureera-circle-progress"
+              cx="60"
+              cy="60"
+              r="54"
+              style={{ strokeDashoffset: 339.29 }}
+            />
+          </svg>
+          <div className="pureera-circle-inner">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/images/logo/pure-era-logo.svg"
+              alt="Pure Era"
+              className="pureera-circle-logo"
+              width={120}
+              height={46}
+            />
+            <span ref={pctRef} className="pureera-circle-pct">
+              0%
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

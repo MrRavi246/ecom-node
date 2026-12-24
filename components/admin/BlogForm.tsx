@@ -61,10 +61,15 @@ export function BlogForm({ initial }: { initial?: BlogFormInitial }) {
     setUploading(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("subdir", "blogs");
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        headers: {
+          "Content-Type": file.type || "application/octet-stream",
+          "x-upload-mime": file.type || "application/octet-stream",
+          "x-upload-subdir": "blogs",
+        },
+        body: file,
+      });
       const data = (await res.json()) as { success?: boolean; url?: string; message?: string };
       if (res.ok && data.success && data.url) {
         setImagePath(data.url);

@@ -13,21 +13,21 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/avif",
 ]);
 
-export async function saveValidatedImageUpload(
-  file: File,
+export async function saveValidatedImageBuffer(
+  buffer: Buffer,
+  mimeType: string,
   subdir: "products" | "blogs" = "products",
 ): Promise<string> {
-  if (!file || file.size === 0) {
+  if (!buffer || buffer.length === 0) {
     throw new Error("Empty file provided.");
   }
-  if (file.size > MAX_UPLOAD_BYTES) {
+  if (buffer.length > MAX_UPLOAD_BYTES) {
     throw new Error("Image exceeds maximum size of 10 MB.");
   }
-  if (!ALLOWED_MIME_TYPES.has(file.type)) {
+  if (!ALLOWED_MIME_TYPES.has(mimeType)) {
     throw new Error("Unsupported image type. Allowed: JPEG, PNG, WebP, GIF, AVIF.");
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
   const image = sharp(buffer, { limitInputPixels: 40_000_000 });
   const metadata = await image.metadata();
   if (!metadata.format || !metadata.width || !metadata.height) {
@@ -53,4 +53,15 @@ export async function saveValidatedImageUpload(
     return `/media/uploads/${subdir}/${filename}`;
   }
   return `/assets/images/uploads/${subdir}/${filename}`;
+}
+
+export async function saveValidatedImageUpload(
+  file: File,
+  subdir: "products" | "blogs" = "products",
+): Promise<string> {
+  if (!file || file.size === 0) {
+    throw new Error("Empty file provided.");
+  }
+  const buffer = Buffer.from(await file.arrayBuffer());
+  return saveValidatedImageBuffer(buffer, file.type, subdir);
 }

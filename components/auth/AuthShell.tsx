@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AuthKeyboardScroll } from "./AuthKeyboardScroll";
 
 interface AuthShellProps {
   variant?: "login" | "register" | "recovery";
@@ -11,6 +12,7 @@ export function AuthShell({ variant = "login", children }: AuthShellProps) {
 
   return (
     <div className="auth-page" style={{ minHeight: "100vh" }}>
+      <AuthKeyboardScroll />
       <header className="auth-header">
         <Link href="/" className="auth-logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
